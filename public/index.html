@@ -72,10 +72,15 @@
     <div id="tab-overview" class="tab-content p-4 block md:max-w-[1400px] md:mx-auto md:p-8">
         <h1 class="text-xl md:text-2xl font-bold text-slate-800 text-center md:text-left mb-4">ภาพรวมบัญชี</h1>
         <div class="md:grid md:grid-cols-6 md:gap-4">
+        <!-- บิลใกล้ครบกำหนด (JS แสดงเมื่อมี) -->
+        <div id="due-bills" class="hidden bg-amber-50 p-4 rounded-2xl shadow-sm border border-amber-100 mb-6 md:mb-0 md:col-span-6"></div>
         <div class="bg-indigo-50 p-4 rounded-2xl shadow-sm border border-indigo-100 mb-6 md:mb-0 md:col-span-6">
     <h3 class="text-xs font-bold text-indigo-800 mb-3 flex justify-between">
         <span>💼 ยอดเงินคงเหลือ</span>
-        <span class="text-indigo-500 text-[10px]">*รวมทุกช่วงเวลา</span>
+        <span class="flex items-center gap-2">
+            <span class="text-indigo-500 text-[10px]">*รวมทุกช่วงเวลา</span>
+            <button type="button" id="btn-wallet-mgr" onclick="openWalletManager()" class="text-[10px] text-indigo-600 bg-white px-2 py-0.5 rounded-md border border-indigo-100 hover:bg-indigo-100">⚙️ จัดการกระเป๋า</button>
+        </span>
     </h3>
     <div id="wallet-balances" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
         <!-- JS จะมา Render ตรงนี้ -->
@@ -101,9 +106,19 @@
             <select id="filter-year" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 shadow-sm outline-none focus:ring-2 focus:ring-indigo-400">
             </select>
             <button onclick="printMonthlyReport()" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 shadow-sm">🖨️ พิมพ์</button>
+            <button id="btn-logout" onclick="logout()" title="ออกจากระบบ" aria-label="ออกจากระบบ" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 shadow-sm">🚪</button>
         </div>
 
-        <div class="grid grid-cols-3 gap-3 md:gap-4 mb-6 md:mb-0 md:col-span-6">
+        <!-- สลับมุมมอง: เดือนปฏิทิน / รอบงบ (ตัดรอบตามเงินเดือน) -->
+        <div id="dash-mode-wrap" class="hidden flex flex-wrap items-center justify-center md:justify-start gap-2 mb-4 md:mb-0 md:col-span-6">
+            <div class="inline-flex bg-slate-200/70 p-1 rounded-xl text-xs font-semibold">
+                <button type="button" id="dash-mode-month" onclick="setDashMode('month')" class="px-3 py-1.5 rounded-lg transition-colors">📅 เดือนปฏิทิน</button>
+                <button type="button" id="dash-mode-cycle" onclick="setDashMode('cycle')" class="px-3 py-1.5 rounded-lg transition-colors">💼 รอบงบ</button>
+            </div>
+            <span id="dash-mode-label" class="text-[10px] text-slate-500"></span>
+        </div>
+
+        <div class="grid grid-cols-3 md:grid-cols-4 gap-3 md:gap-4 mb-6 md:mb-0 md:col-span-6">
             <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 text-center flex flex-col justify-center items-center border-b-4 border-b-green-200">
                 <p class="text-[10px] text-slate-500 font-medium mb-1">รายรับรวม</p>
                 <h3 id="dash-income" class="text-sm md:text-xl font-bold text-slate-800">0</h3>
@@ -115,6 +130,10 @@
             <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 text-center flex flex-col justify-center items-center border-b-4 border-b-blue-200">
                 <p class="text-[10px] text-slate-500 font-medium mb-1">เงินออมรวม</p>
                 <h3 id="dash-savings" class="text-sm md:text-xl font-bold text-slate-800">0</h3>
+            </div>
+            <div class="col-span-3 md:col-span-1 bg-white p-3 rounded-2xl shadow-sm border border-slate-100 text-center flex flex-col justify-center items-center border-b-4 border-b-amber-200">
+                <p class="text-[10px] text-slate-500 font-medium mb-1">💵 เงินเหลือ <span class="text-slate-400">(รายรับ − รายจ่าย − เงินออม)</span></p>
+                <h3 id="dash-leftover" class="text-sm md:text-xl font-bold text-slate-800">0</h3>
             </div>
         </div>
 
@@ -251,6 +270,24 @@
             <h3 class="text-sm font-bold text-slate-700 mb-3">5 รายการล่าสุด</h3>
             <div id="recent-5-list" class="space-y-3"></div>
         </div>
+
+        <!-- เงินเหลือแต่ละเดือน + สะสมทั้งปี (ตามเดือนปฏิทิน) -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-6 md:mb-0 md:col-span-6">
+            <h3 class="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">💵 เงินเหลือรายเดือน <span id="leftover-year-label" class="text-xs text-slate-400 font-normal"></span></h3>
+            <div id="leftover-table"></div>
+        </div>
+
+        <!-- เทียบกับเดือนก่อน (ตามเดือนปฏิทิน) แสดงเมื่อเลือกเดือน -->
+        <div id="mom-card" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-6 md:mb-0 md:col-span-6">
+            <h3 class="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">📈 เทียบกับเดือนก่อน <span id="mom-label" class="text-xs text-slate-400 font-normal"></span></h3>
+            <div id="mom-summary" class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4"></div>
+            <p class="text-[10px] text-slate-400 mb-1">รายจ่ายแยกหมวด • แตะหมวดเพื่อดูแนวโน้ม 6 เดือน</p>
+            <div id="mom-table"></div>
+            <div id="mom-trend" class="hidden mt-4">
+                <div id="mom-trend-title" class="text-xs font-semibold text-slate-700 mb-2"></div>
+                <div class="h-40 md:h-48 relative"><canvas id="momTrendChart"></canvas></div>
+            </div>
+        </div>
     </div>
     </div>
 
@@ -298,18 +335,7 @@
     <!-- ใหม่: กระเป๋าเงิน -->
     <div>
         <label class="block text-xs font-semibold text-slate-500 mb-1">กระเป๋าเงิน</label>
-        <select id="sub-wallet" required class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400">
-            <option value="Kplus">🏦 Kplus</option>
-            <option value="TrueMoney">🏦 TrueMoney</option>
-            <option value="ShopeePay">🏦 ShopeePay</option>
-            <option value="Paotang">🏦 เป๋าตัง</option>
-            <option value="KrungsriNext">🏦 KrungsriNext</option>
-            <option value="ttb">🏦 ttb</option>
-            <option value="CreditCard">💳 บัตรเครดิต (อื่นๆ)</option>
-            <option value="Cash">🪙 เงินสด (Cash)</option>
-            <option value="tsb">🚌 tsb</option>
-            <option value="KKP">💵 KKP (Dime)</option>
-        </select>
+        <select id="sub-wallet" required class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400"></select>
     </div>
 
     <div class="grid grid-cols-2 gap-3">
@@ -378,35 +404,13 @@
               <!-- ฟิลด์สำหรับ: กระเป๋าเงินต้นทาง -->
 <div id="wallet-group">
     <label id="wallet-label" class="block text-xs font-semibold text-slate-500 mb-1">กระเป๋าเงิน / จ่ายจาก</label>
-    <select id="wallet" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400">
-        <option value="Kplus">🏦 Kplus</option>
-        <option value="TrueMoney">🏦 TrueMoney</option>
-        <option value="ShopeePay">🏦 ShopeePay</option>
-        <option value="Paotang">🏦 เป๋าตัง</option>
-        <option value="KrungsriNext">🏦 KrungsriNext</option>
-        <option value="ttb">🏦 ttb</option>
-        <option value="CreditCard">💳 บัตรเครดิต (อื่นๆ)</option>
-        <option value="Cash">🪙 เงินสด (Cash)</option>
-        <option value="tsb">🚌 tsb</option>
-        <option value="KKP">💵 KKP (Dime)</option>
-    </select>
+    <select id="wallet" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400"></select>
 </div>
 
 <!-- ฟิลด์สำหรับ: กระเป๋าเงินปลายทาง (ซ่อนไว้ จะแสดงเมื่อเลือก 'โอนเงิน') -->
 <div id="to-wallet-group" class="hidden mt-4">
     <label class="block text-xs font-semibold text-indigo-600 mb-1">⬇️ โอนไปยังกระเป๋าเงิน</label>
-    <select id="to-wallet" class="w-full px-4 py-3 bg-indigo-50 border border-indigo-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400">
-        <option value="Kplus">🏦 Kplus</option>
-        <option value="TrueMoney">🏦 TrueMoney</option>
-        <option value="ShopeePay">🏦 ShopeePay</option>
-        <option value="Paotang">🏦 เป๋าตัง</option>
-        <option value="KrungsriNext">🏦 KrungsriNext</option>
-        <option value="ttb">🏦 ttb</option>
-        <option value="tsb">🚌 tsb</option>
-        <option value="CreditCard">💳 บัตรเครดิต (อื่นๆ)</option>
-        <option value="Cash">🪙 เงินสด (Cash)</option>
-        <option value="KKP">💵 KKP (Dime)</option>
-    </select>
+    <select id="to-wallet" class="w-full px-4 py-3 bg-indigo-50 border border-indigo-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400"></select>
 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-500 mb-1">ประเภท</label>
@@ -463,7 +467,10 @@
                 <span class="absolute left-3 top-2.5 text-slate-400">🔍</span>
             </div>
             <div class="flex gap-2">
-                <select id="list-month" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none">
+                <select id="list-year" class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none">
+                    <option value="all">ทุกปี</option>
+                </select>
+                <select id="list-month" class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none">
                     <option value="all">ทุกเดือน</option>
                     <option value="0">ม.ค.</option>
                     <option value="1">ก.พ.</option>
@@ -513,6 +520,10 @@
             <select id="list-wallet" class="w-full mt-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none">
     <option value="all">ทุกกระเป๋าเงิน</option>
 </select>
+            <div class="flex gap-2 mt-2">
+                <button type="button" id="btn-export-csv" onclick="exportCSV()" class="flex-1 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600">⬇️ CSV (ตามที่กรอง)</button>
+                <button type="button" id="btn-backup" onclick="exportBackup()" class="flex-1 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600">💾 สำรองทั้งหมด (JSON)</button>
+            </div>
         </div>
 
         <div class="flex justify-between items-center px-2 mb-3 text-xs font-semibold text-slate-500 overflow-x-auto no-scrollbar">
@@ -618,6 +629,21 @@
   </div>
 
 <!-- ================= MODAL: จัดการหมวดหมู่ ================= -->
+<div id="wallet-modal" class="fixed inset-0 bg-black/40 z-[9000] flex items-end md:items-center justify-center hidden" onclick="if(event.target===this) closeWalletManager()">
+    <div class="bg-white w-full max-w-md rounded-t-3xl md:rounded-3xl p-5 max-h-[85vh] overflow-y-auto shadow-xl">
+        <div class="flex justify-between items-center mb-3">
+            <h3 class="text-sm font-bold text-slate-800">💼 จัดการกระเป๋าเงิน</h3>
+            <button type="button" onclick="closeWalletManager()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">✕</button>
+        </div>
+        <p class="text-[10px] text-slate-400 mb-2 leading-relaxed">เปลี่ยนชื่อได้โดยไม่กระทบรายการเก่า • ลบแล้วรายการเก่ายังอยู่ ถ้ายอดคงเหลือยังไม่เป็น 0 จะยังแสดงในยอดคงเหลือ</p>
+        <div id="wallet-list" class="divide-y divide-slate-100 mb-4"></div>
+        <div class="flex gap-2">
+            <input type="text" id="wallet-new-name" placeholder="ชื่อกระเป๋าใหม่" class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400">
+            <button type="button" onclick="addWalletFromModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold">เพิ่ม</button>
+        </div>
+    </div>
+</div>
+
 <div id="cat-modal" class="fixed inset-0 bg-black/40 z-[9000] flex items-end md:items-center justify-center hidden" onclick="if(event.target===this) closeCategoryManager()">
     <div class="bg-white w-full max-w-md rounded-t-3xl md:rounded-3xl p-5 max-h-[85vh] overflow-y-auto shadow-xl">
         <div class="flex justify-between items-center mb-3">

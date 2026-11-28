@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
 import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, setDoc, writeBatch } 
 from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 
 // 2. --- CONFIG ---
 const firebaseConfig = {
@@ -65,6 +65,20 @@ function todayString() {
     return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, '0') + "-" + String(t.getDate()).padStart(2, '0');
 }
 
+// วันที่ของรายการเป็น 'YYYY-MM-DD' ตามเวลาเครื่อง — ใช้ตัวนี้ทุกที่แทน new Date(t.date) / t.date.substring()
+// ข้อมูลเก่าจาก Google Sheets อาจเป็น ISO มีเวลา (เช่น 2024-01-15T17:00:00.000Z = 16 ม.ค. เวลาไทย)
+function txDay(t) {
+    const s = String(t.date || '');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const d = new Date(s);
+    if (isNaN(d)) return s.substring(0, 10);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, '0') + "-" + String(d.getDate()).padStart(2, '0');
+}
+function txDate(t) {
+    const [y, m, d] = txDay(t).split('-').map(Number);
+    return new Date(y, m - 1, d);
+}
+
 // --- 3. CORE FIREBASE FUNCTIONS ---
 async function loadData() {
     try {
@@ -85,6 +99,12 @@ async function loadData() {
             applyCategoryConfig(allBudgets['config-categories']);
             delete allBudgets['config-categories'];
             refreshCategoryDropdowns();
+        }
+        // กระเป๋าเงินที่ผู้ใช้ตั้งเอง (เก็บไว้ใน budgets/config-wallets)
+        if (allBudgets['config-wallets']) {
+            applyWalletConfig(allBudgets['config-wallets']);
+            delete allBudgets['config-wallets'];
+            refreshWalletSelects();
         }
         rebuildSearchCategoryFilter();
 
@@ -129,7 +149,7 @@ window.addTransaction = async function(e) {
         if (editId) {
             await updateDoc(doc(db, "transactions", editId), formData);
             const index = allTransactions.findIndex(t => t.id === editId);
-            if(index > -1) allTransactions[index] = { id: editId, ...formData };
+            if(index > -1) allTransactions[index] = { ...allTransactions[index], ...formData }; // คง subId เดิมไว้
         } else {
             const docRef = await addDoc(collection(db, "transactions"), formData);
             allTransactions.push({ id: docRef.id, ...formData });
@@ -166,7 +186,7 @@ window.deleteItem = async function(id) {
 // --- 4.1 WALLET BALANCE ADJUSTMENT ---
 window.editWalletBalance = async function(walletName) {
     const current = currentWalletBalances[walletName] || 0;
-    const label = WALLET_LABELS[walletName] || walletName;
+    const label = walletLabel(walletName);
     const input = prompt(
         `แก้ไขยอดเงินคงเหลือของ "${label}"\nยอดปัจจุบัน: ฿${formatMoney(current)}\n\nกรอกยอดที่ถูกต้อง:`,
         String(Math.round(current * 100) / 100)
@@ -256,10 +276,18 @@ window.toggleBudgetForm = function() {
         const y = document.getElementById('filter-year').value;
         const m = document.getElementById('filter-month').value;
         
-        const key = 'B-' + y + '-' + m; 
-        
-        let b = allBudgets[key] || { 
-            needs: {type: 'fixed', value: ''}, wants: {type: 'fixed', value: ''}, savings: {type: 'fixed', value: ''} 
+        const key = 'B-' + y + '-' + m;
+
+        // เดือนที่ยังไม่ตั้งงบ: ดึงค่าจากงบเดือนล่าสุดก่อนหน้า (ย้อนไม่เกิน 24 เดือน)
+        let prev = null, prevGap = 0;
+        for (let i = 1; !allBudgets[key] && i <= 24 && !prev; i++) {
+            const d = new Date(parseInt(y), parseInt(m) - i, 1);
+            prev = allBudgets['B-' + d.getFullYear() + '-' + d.getMonth()] || null;
+            prevGap = i;
+        }
+
+        let b = allBudgets[key] || prev || {
+            needs: {type: 'fixed', value: ''}, wants: {type: 'fixed', value: ''}, savings: {type: 'fixed', value: ''}
         };
         
         document.getElementById('b-needs-type').value = b.needs.type;
@@ -271,9 +299,14 @@ window.toggleBudgetForm = function() {
 
         // รอบงบ: งบเก่าที่ไม่มีช่วงวันที่ปล่อยว่าง (นับตามเดือนปฏิทินเหมือนเดิม) / เดือนที่ยังไม่เคยตั้ง แนะนำ 27 -> 26 เดือนถัดไป
         const fmt = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        // เลื่อนวันที่ไป n เดือน โดยวันที่ไม่ล้นเดือน (เช่น 31 -> 30)
+        const shift = (ds, n) => { const p = ds.split('-').map(Number); const last = new Date(p[0], p[1] - 1 + n + 1, 0).getDate(); return fmt(new Date(p[0], p[1] - 1 + n, Math.min(p[2], last))); };
         if (allBudgets[key]) {
             document.getElementById('b-start').value = b.startDate || '';
             document.getElementById('b-end').value = b.endDate || '';
+        } else if (prev && prev.startDate && prev.endDate) {
+            document.getElementById('b-start').value = shift(prev.startDate, prevGap);
+            document.getElementById('b-end').value = shift(prev.endDate, prevGap);
         } else {
             document.getElementById('b-start').value = fmt(new Date(parseInt(y), parseInt(m), 27));
             document.getElementById('b-end').value = fmt(new Date(parseInt(y), parseInt(m) + 1, 26));
@@ -360,24 +393,69 @@ window.deleteSubscription = async function(id) {
     }
 };
 
+// รายการที่จ่ายบิลนี้แล้วในรอบปัจจุบัน (รายวัน = วันนี้, รายเดือน = เดือนนี้, รายปี = ปีนี้)
+// รายการเก่าที่ไม่มี subId จับคู่จากหมายเหตุ "บิลประจำ: <ชื่อ>" แทน
+function subPaidInPeriod(sub) {
+    const f = sub.frequency || 'monthly';
+    const len = f === 'daily' ? 10 : (f === 'yearly' ? 4 : 7);
+    const now = todayString().substring(0, len);
+    return allTransactions.filter(t =>
+        (t.subId ? t.subId === sub.id : t.description === `บิลประจำ: ${sub.title}`) && txDay(t).substring(0, len) === now);
+}
+
+// วันครบกำหนดของบิลรายเดือน/รายปีในรอบปัจจุบัน (เดือนนี้ / ปีนี้)
+function subDueDate(sub) {
+    const today = new Date();
+    const targetMonth = sub.frequency === 'yearly' ? parseInt(sub.month) : today.getMonth();
+    // กันกรณีวันที่ 31 แต่เดือนนั้นมีแค่ 30 วัน (ไม่ให้ข้ามไปเดือนถัดไป)
+    const lastDay = new Date(today.getFullYear(), targetMonth + 1, 0).getDate();
+    return new Date(today.getFullYear(), targetMonth, Math.min(parseInt(sub.day), lastDay));
+}
+
+// กล่องบนหน้าภาพรวม: บิลที่ยังไม่จ่ายในรอบนี้ และครบกำหนดภายใน DUE_SOON_DAYS วัน (รวมที่เลยกำหนดแล้ว)
+const DUE_SOON_DAYS = 3;
+function renderDueBills() {
+    const box = document.getElementById('due-bills');
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const due = allSubscriptions
+        .filter(sub => (sub.frequency || 'monthly') !== 'daily')
+        .map(sub => ({ sub, days: Math.round((subDueDate(sub) - today) / 86400000) }))
+        .filter(x => !isNaN(x.days) && x.days <= DUE_SOON_DAYS && !subPaidInPeriod(x.sub).length)
+        .sort((a, b) => a.days - b.days);
+    box.classList.toggle('hidden', !due.length);
+    box.innerHTML = !due.length ? '' : `
+        <h3 class="text-xs font-bold text-amber-800 mb-2">⏰ บิลใกล้ครบกำหนด</h3>
+        <div class="space-y-2">${due.map(({ sub, days }) => {
+            const when = days < 0 ? `<span class="text-red-500">เลยกำหนด ${-days} วัน</span>`
+                : days === 0 ? '<span class="text-red-500">ครบกำหนดวันนี้</span>'
+                : days === 1 ? 'ครบกำหนดพรุ่งนี้' : `อีก ${days} วัน`;
+            return `
+            <div class="bg-white p-2.5 rounded-xl flex items-center justify-between gap-2 shadow-sm" data-due-sub="${escHtml(sub.id)}">
+                <div class="min-w-0">
+                    <div class="text-sm font-semibold text-slate-800 truncate">${escHtml(sub.title)} <span class="text-slate-500 font-normal">฿${formatMoney(sub.amount)}</span></div>
+                    <div class="text-[10px] font-semibold text-amber-700">${when} (${subDueDate(sub).getDate()} ${MONTH_SHORT[subDueDate(sub).getMonth()]})</div>
+                </div>
+                <button type="button" onclick="window.paySubscription('${sub.id}')" class="shrink-0 bg-green-50 hover:bg-green-100 text-green-700 font-bold px-3 py-1.5 rounded-lg text-xs">➕ จ่าย</button>
+            </div>`;
+        }).join('')}</div>`;
+}
+
 window.paySubscription = async function(id) {
     const sub = allSubscriptions.find(s => s.id === id);
     if(!sub) return;
 
-    if(confirm(`ยืนยันการเพิ่มรายการ: ${sub.title} (฿${formatMoney(sub.amount)}) เข้าสมุดบัญชีของเดือนนี้?`)) {
+    const paid = subPaidInPeriod(sub);
+    const isDaily = (sub.frequency || 'monthly') === 'daily';
+    let msg = `ยืนยันการเพิ่มรายการ: ${sub.title} (฿${formatMoney(sub.amount)})?`;
+    if (paid.length && isDaily) msg += `\n(วันนี้บันทึกไปแล้ว ${paid.length} ครั้ง)`;
+    else if (paid.length) msg = `⚠️ บิล "${sub.title}" จ่ายแล้ว${sub.frequency === 'yearly' ? 'ปีนี้' : 'เดือนนี้'} (วันที่ ${txDay(paid[0])})\n\nต้องการบันทึกซ้ำอีกครั้ง?`;
+
+    if(confirm(msg)) {
         document.getElementById('global-loading').style.display = 'flex';
         
         const today = new Date();
-const freq = sub.frequency || 'monthly';
-let payDate;
-if (freq === 'daily') {
-    payDate = today;
-} else {
-    const targetMonth = freq === 'yearly' ? parseInt(sub.month) : today.getMonth();
-    // กันกรณีวันที่ 31 แต่เดือนนั้นมีแค่ 30 วัน (ไม่ให้ข้ามไปเดือนถัดไป)
-    const lastDay = new Date(today.getFullYear(), targetMonth + 1, 0).getDate();
-    payDate = new Date(today.getFullYear(), targetMonth, Math.min(parseInt(sub.day), lastDay));
-}
+const payDate = (sub.frequency || 'monthly') === 'daily' ? today : subDueDate(sub);
 const formattedDate = payDate.getFullYear() + "-" + 
                       String(payDate.getMonth() + 1).padStart(2, '0') + "-" + 
                       String(payDate.getDate()).padStart(2, '0');
@@ -389,7 +467,8 @@ const formData = {
     date: formattedDate,
     description: `บิลประจำ: ${sub.title}`,
     wallet: sub.wallet || 'Kplus',
-    toWallet: ''
+    toWallet: '',
+    subId: sub.id
 };
 
         try {
@@ -398,7 +477,7 @@ const formData = {
             document.getElementById('global-loading').style.display = 'none';
             updateDashboardUI();
             updateSearchUI();
-            alert(`✅ บันทึกรายการ "${sub.title}" ลงบัญชีเรียบร้อยแล้วครับ!`);
+            renderSubscriptions(); // สถานะบนการ์ดแทน alert แจ้งสำเร็จ (บิลรายวันกดหลายรอบจะได้ไม่ต้องปิด popup ทุกครั้ง)
         } catch (error) {
             document.getElementById('global-loading').style.display = 'none';
             alert('เกิดข้อผิดพลาด: ' + error.message);
@@ -414,7 +493,7 @@ window.editSubscription = function(id) {
     document.getElementById('sub-type').value = sub.type;
     populateSubCategoryDropdown(sub.category);
     document.getElementById('sub-amount').value = sub.amount;
-    document.getElementById('sub-wallet').value = sub.wallet || 'Kplus';
+    selectWallet('sub-wallet', sub.wallet || 'Kplus');
 document.getElementById('sub-frequency').value = sub.frequency || 'monthly';
 document.getElementById('sub-month').value = sub.month !== undefined && sub.month !== '' ? sub.month : '0';
 toggleSubFrequencyFields();
@@ -444,41 +523,70 @@ window.resetSubForm = function() {
     btn.classList.remove('bg-amber-500', 'hover:bg-amber-600');
     
     document.getElementById('sub-cancel-btn').classList.add('hidden');
+    refreshWalletSelects();
     populateSubCategoryDropdown();
     toggleSubFrequencyFields();
 }
 
 // --- DASHBOARD & UI FUNCTIONS ---
+let dashMode = 'month';
+try { dashMode = localStorage.getItem('dashMode') === 'cycle' ? 'cycle' : 'month'; } catch (e) {}
+window.setDashMode = function(mode) {
+    dashMode = mode === 'cycle' ? 'cycle' : 'month';
+    try { localStorage.setItem('dashMode', dashMode); } catch (e) {}
+    updateDashboardUI();
+};
+
 function updateDashboardUI() {
+    renderDueBills();
     const selectedYear = parseInt(document.getElementById('filter-year').value);
     const selectedMonth = document.getElementById('filter-month').value; 
 
+    // โหมดมุมมอง: เดือนปฏิทิน หรือ รอบงบ (ตัดรอบตามวันเงินเดือน) — ใช้กับช่องสรุป กราฟ และรายการ
+    const cycleBudget = selectedMonth === 'all' ? null : allBudgets['B-' + selectedYear + '-' + selectedMonth];
+    const cycleAvailable = !!(cycleBudget && cycleBudget.startDate && cycleBudget.endDate);
+    const useCycle = dashMode === 'cycle' && cycleAvailable;
+
+    const modeWrap = document.getElementById('dash-mode-wrap');
+    if (modeWrap) {
+        modeWrap.classList.toggle('hidden', selectedMonth === 'all');
+        const activeCls = ['bg-white', 'text-indigo-600', 'shadow-sm'];
+        const idleCls = ['text-slate-500'];
+        const bm = document.getElementById('dash-mode-month'), bc = document.getElementById('dash-mode-cycle');
+        [[bm, !useCycle], [bc, useCycle]].forEach(([el, on]) => {
+            activeCls.forEach(c => el.classList.toggle(c, on));
+            idleCls.forEach(c => el.classList.toggle(c, !on));
+        });
+        const lbl = document.getElementById('dash-mode-label');
+        const shortNames = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+        const fs = ds => { const p = ds.split('-'); return parseInt(p[2]) + ' ' + shortNames[parseInt(p[1]) - 1]; };
+        if (useCycle) lbl.textContent = `${fs(cycleBudget.startDate)} - ${fs(cycleBudget.endDate)}`;
+        else if (dashMode === 'cycle' && !cycleAvailable) lbl.textContent = 'ยังไม่ได้ตั้งรอบงบของเดือนนี้ (แสดงตามเดือนปฏิทิน)';
+        else lbl.textContent = '1 - สิ้นเดือน';
+    }
+
     const dashData = allTransactions.filter(t => {
-        const d = new Date(t.date);
+        if (useCycle) {
+            const ds = txDay(t);
+            return ds >= cycleBudget.startDate && ds <= cycleBudget.endDate;
+        }
+        const d = txDate(t);
         const matchesYear = d.getFullYear() === selectedYear;
         const matchesMonth = selectedMonth === 'all' || d.getMonth().toString() === selectedMonth;
         return matchesYear && matchesMonth;
     });
 
-    let inc = 0, exp = 0, sav = 0;
-    dashData.forEach(t => {
-        const v = parseFloat(t.amount);
-        // หมวด "ใช้เงินออม" แยกออกจากรายจ่ายรวม (ยังหักยอดกระเป๋าตามจริง)
-        if ((t.type === 'expense' || t.type === 'refund') && bucketMap.saved.includes(t.category)) return;
-        if(t.type === 'income') inc += v;
-        else if(t.type === 'expense') exp += v;
-        else if(t.type === 'savings') { if (!isGoalSavingsCat(t.category)) sav += v; }
-        else if(t.type === 'refund') exp -= v; 
-    });
-    
+    const { inc, exp, sav } = sumTotals(dashData);
+
     document.getElementById('dash-income').innerText = formatNumberShort(inc);
     document.getElementById('dash-expense').innerText = formatNumberShort(exp);
     document.getElementById('dash-savings').innerText = formatNumberShort(sav);
+    const left = document.getElementById('dash-leftover');
+    left.innerText = formatNumberShort(inc - exp - sav);
+    left.className = 'text-sm md:text-xl font-bold ' + (inc - exp - sav < 0 ? 'text-red-500' : 'text-slate-800');
 
-    const walletBalances = { 
-        'Kplus': 0, 'TrueMoney': 0, 'ShopeePay': 0, 
-        'Paotang': 0, 'KrungsriNext': 0, 'ttb': 0, 'tsb': 0, 'CreditCard': 0, 'Cash': 0, 'KKP': 0
-    };
+    const walletBalances = {};
+    Object.keys(WALLET_LABELS).forEach(w => { walletBalances[w] = 0; });
 
     allTransactions.forEach(t => {
         const v = parseFloat(t.amount);
@@ -505,11 +613,13 @@ function updateDashboardUI() {
 
     currentWalletBalances = walletBalances;
 
-    document.getElementById('wallet-balances').innerHTML = Object.keys(walletBalances).map(walletName => {
+    // กระเป๋าที่ลบไปแล้วแต่ยังมียอดค้าง: ยังแสดงไว้ เงินจะได้ไม่หายจากสายตา
+    const shownWallets = Object.keys(walletBalances).filter(w => WALLET_LABELS[w] || Math.abs(walletBalances[w]) > 0.005);
+    document.getElementById('wallet-balances').innerHTML = shownWallets.map(walletName => {
         const isCredit = walletName === 'CreditCard';
         const balance = walletBalances[walletName];
         const displayColor = balance < 0 ? (isCredit ? 'text-amber-600' : 'text-red-500') : 'text-slate-700';
-        const label = WALLET_LABELS[walletName] || walletName;
+        const label = walletLabel(walletName);
         
         return `
         <div class="bg-white p-2 rounded-xl border border-white/50 flex justify-between items-center shadow-sm">
@@ -538,7 +648,7 @@ function updateDashboardUI() {
          const monthNames = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
          const key = 'B-' + y + '-' + m;
          let b = allBudgets[key] || {
-             needs: {type: 'fixed', value: 0}, wants: {type: 'fixed', value: 2000}, savings: {type: 'fixed', value: 1000}
+             needs: {type: 'fixed', value: 0}, wants: {type: 'fixed', value: 0}, savings: {type: 'fixed', value: 0}
          };
 
          // ถ้าตั้งช่วงรอบไว้ ใช้ช่วงนั้น (ตัดรอบวันเงินเดือน) / ถ้าไม่ตั้ง ใช้เดือนปฏิทินเหมือนเดิม
@@ -548,7 +658,7 @@ function updateDashboardUI() {
              ? `(${fmtShort(b.startDate)} - ${fmtShort(b.endDate)})`
              : `(รอบ ${monthNames[parseInt(m)]} ${y})`;
          const budgetData = hasCycle
-             ? allTransactions.filter(t => { const ds = String(t.date).substring(0, 10); return ds >= b.startDate && ds <= b.endDate; })
+             ? allTransactions.filter(t => { const ds = txDay(t); return ds >= b.startDate && ds <= b.endDate; })
              : dashData;
          let budInc = 0;
          budgetData.forEach(t => { if (t.type === 'income') budInc += parseFloat(t.amount); });
@@ -660,9 +770,26 @@ function updateDashboardUI() {
     renderRecentList(dashData);
     renderGoals();
 
-    const yearlyData = allTransactions.filter(t => new Date(t.date).getFullYear() === selectedYear);
+    const yearlyData = allTransactions.filter(t => txDate(t).getFullYear() === selectedYear);
     document.getElementById('chart-year-label').textContent = `(${selectedYear})`;
     renderYearlyChart(yearlyData);
+    renderLeftoverTable(yearlyData, selectedYear);
+    renderMonthCompare(selectedYear, selectedMonth);
+}
+
+// ยอดรวม รายรับ/รายจ่าย/ออม ใช้กฎเดียวกันทุกหน้า: หมวด "ใช้เงินออม" ไม่นับเป็นรายจ่าย, เงินออมเป้าหมายไม่นับเป็นเงินออมรายเดือน
+// raw = true: นับทุกรายการตามที่แสดง (ใช้ตอนผู้ใช้กรองหมวด/กลุ่มเอง)
+function sumTotals(list, raw = false) {
+    let inc = 0, exp = 0, sav = 0;
+    list.forEach(t => {
+        const v = parseFloat(t.amount);
+        if (!raw && (t.type === 'expense' || t.type === 'refund') && bucketMap.saved.includes(t.category)) return;
+        if (t.type === 'income') inc += v;
+        else if (t.type === 'expense') exp += v;
+        else if (t.type === 'refund') exp -= v;
+        else if (t.type === 'savings' && (raw || !isGoalSavingsCat(t.category))) sav += v;
+    });
+    return { inc, exp, sav };
 }
 
 // การ์ดเป้าหมายเงินออม: จับคู่หมวด "เงินออม" กับหมวด "รายจ่าย" ที่ชื่อตรงกัน (นับรวมทุกช่วงเวลา)
@@ -729,7 +856,7 @@ function renderTopExpenses(expenseData) {
 
     container.innerHTML = sortedCats.map((item, index) => `
         <div class="flex justify-between items-center text-xs">
-            <span class="text-slate-600 truncate mr-2">${medals[index] || (index + 1) + '.'} ${item[0]}</span>
+            <span class="text-slate-600 truncate mr-2">${medals[index] || (index + 1) + '.'} ${escHtml(item[0])}</span>
             <span class="text-red-500 font-bold shrink-0">-฿${formatMoney(item[1])}</span>
         </div>
     `).join('');
@@ -758,14 +885,14 @@ function renderRecentList(data) {
             amountText = formatMoney(Math.abs(v));
         }
 
-        const d = new Date(t.date);
+        const d = txDate(t);
         const dateStr = `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth()+1).toString().padStart(2, '0')}/${d.getFullYear()}`;
 
         return `
         <div class="flex items-center justify-between py-2 border-b border-slate-50 last:border-0">
             <div class="flex flex-col overflow-hidden">
-                <span class="text-xs font-bold text-slate-700 truncate">${t.category}</span>
-                <span class="text-[10px] text-slate-400 truncate">${dateStr} • ${t.description || '-'}</span>
+                <span class="text-xs font-bold text-slate-700 truncate">${escHtml(t.category)}</span>
+                <span class="text-[10px] text-slate-400 truncate">${dateStr} • ${escHtml(t.description || '-')}</span>
             </div>
             <span class="text-xs font-bold ${amountColor} shrink-0 pl-2">${sign}฿${amountText}</span>
         </div>
@@ -773,7 +900,7 @@ function renderRecentList(data) {
 }
 
 function updateSearchUI() {
-    const selectedYear = parseInt(document.getElementById('filter-year').value) || new Date().getFullYear();
+    const listYear = document.getElementById('list-year').value;
     const listMonth = document.getElementById('list-month').value;
     const listCat = document.getElementById('list-category').value;
     const listSearch = document.getElementById('list-search').value.toLowerCase();
@@ -786,7 +913,8 @@ function updateSearchUI() {
     const dayTo = dayToRaw !== '' ? parseInt(dayToRaw) : null;
 
     const listData = allTransactions.filter(t => {
-        const d = new Date(t.date);
+        const d = txDate(t);
+        if (listYear !== 'all' && d.getFullYear() !== parseInt(listYear)) return false;
         let matchMonth = true, matchDay = true;
         if (listMonth === 'all') {
             // ไม่ได้เลือกเดือน: กรองเฉพาะวันที่ (ถ้าระบุ) ของทุกเดือน
@@ -824,22 +952,48 @@ function updateSearchUI() {
         return matchMonth && matchDay && matchBucket && matchCat && matchSearch && matchWallet;
     });
 
-    let searchInc = 0, searchExp = 0, searchSav = 0;
-    listData.forEach(t => {
-        const v = parseFloat(t.amount);
-        if(t.type === 'income') searchInc += v;
-        else if(t.type === 'expense') searchExp += v;
-        else if(t.type === 'savings') searchSav += v;
-        else if(t.type === 'refund') searchExp -= v;
-    });
+    // ไม่ได้กรองหมวด/กลุ่ม: ใช้กฎเดียวกับหน้าสรุป / กรองเอง: รวมทุกรายการที่แสดง
+    const { inc: searchInc, exp: searchExp, sav: searchSav } = sumTotals(listData, listCat !== 'all' || listBucket !== 'all');
 
     document.getElementById('search-count').innerText = `${listData.length} รายการ`;
     document.getElementById('search-sum-inc').innerText = '+' + formatNumberShort(searchInc);
     document.getElementById('search-sum-exp').innerText = '-' + formatNumberShort(searchExp);
     document.getElementById('search-sum-sav').innerText = 'ออม ' + formatNumberShort(searchSav); 
 
+    lastSearchList = listData;
     renderFullList(listData);
 }
+let lastSearchList = [];
+
+function downloadFile(name, text, mime) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: mime }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+window.exportCSV = function() {
+    if (!lastSearchList.length) { alert('ไม่มีรายการให้ส่งออกครับ'); return; }
+    const typeLabel = { income: 'รายรับ', expense: 'รายจ่าย', savings: 'เงินออม', refund: 'คืนเงิน', transfer: 'โอน', adjust: 'ปรับยอด' };
+    const cell = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const rows = [...lastSearchList].sort((a, b) => txDay(a).localeCompare(txDay(b))).map(t =>
+        [txDay(t), typeLabel[t.type] || t.type, t.category, walletLabel(t.wallet) || '', walletLabel(t.toWallet) || '', t.amount, t.description].map(cell).join(','));
+    const header = ['วันที่', 'ประเภท', 'หมวดหมู่', 'กระเป๋า', 'กระเป๋าปลายทาง', 'จำนวนเงิน', 'หมายเหตุ'].map(cell).join(',');
+    // ﻿ (BOM) ให้ Excel อ่านภาษาไทยถูก
+    downloadFile(`ledger-${todayString()}.csv`, '﻿' + [header, ...rows].join('\r\n'), 'text/csv;charset=utf-8');
+};
+
+// รูปแบบเดียวกับที่ migrate.html รับ -> ใช้กู้ข้อมูลกลับได้
+window.exportBackup = function() {
+    const backup = {
+        exportedAt: new Date().toISOString(),
+        transactions: allTransactions,
+        subscriptions: allSubscriptions,
+        budgets: { ...allBudgets, 'config-categories': snapshotCategoryConfig(), 'config-wallets': snapshotWalletConfig() }
+    };
+    downloadFile(`ledger-backup-${todayString()}.json`, JSON.stringify(backup, null, 2), 'application/json');
+};
 
 function renderFullList(data) {
     const container = document.getElementById('full-transactions-list');
@@ -864,14 +1018,14 @@ function renderFullList(data) {
             amountText = formatMoney(Math.abs(v));
         }
 
-        const d = new Date(t.date);
+        const d = txDate(t);
         const dateStr = `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth()+1).toString().padStart(2, '0')}/${d.getFullYear()}`;
 
         let walletInfo = '';
         if (t.type === 'transfer') {
-            walletInfo = `${WALLET_LABELS[t.wallet] || t.wallet || ''} → ${WALLET_LABELS[t.toWallet] || t.toWallet || ''}`;
+            walletInfo = `${walletLabel(t.wallet) || ''} → ${walletLabel(t.toWallet) || ''}`;
         } else if (t.wallet) {
-            walletInfo = WALLET_LABELS[t.wallet] || t.wallet;
+            walletInfo = walletLabel(t.wallet);
         }
 
         const editBtn = t.type === 'adjust' ? '' :
@@ -880,14 +1034,14 @@ function renderFullList(data) {
         return `
         <div class="p-3 bg-white hover:bg-slate-50 transition-colors relative group border-b border-slate-50">
             <div class="flex justify-between items-start mb-1">
-                <div class="font-bold text-slate-800 text-sm truncate pr-2">${t.category}</div>
+                <div class="font-bold text-slate-800 text-sm truncate pr-2">${escHtml(t.category)}</div>
                 <div class="font-bold ${amountColor} text-sm shrink-0">${sign}${amountText}</div>
             </div>
             
             <div class="flex justify-between items-center w-full"> 
                 <div class="text-[10px] text-slate-400 flex-1 min-w-0 pr-2"> 
                     ${dateStr} ${walletInfo ? '• ' + walletInfo : ''} <br>
-                    <span class="text-slate-500 truncate block">${t.description || ''}</span> 
+                    <span class="text-slate-500 truncate block">${escHtml(t.description)}</span>
                 </div>
                 
                 <div class="flex gap-2 shrink-0"> 
@@ -929,6 +1083,169 @@ function renderExpensePieChart(expenseData) {
     });
 }
 
+// เงินเหลือของแต่ละเดือน (รายรับ − รายจ่าย − เงินออม ใช้ sumTotals ตัวเดียวกับช่องสรุป) และยอดสะสมตั้งแต่ต้นปี
+function renderLeftoverTable(yearData, year) {
+    document.getElementById('leftover-year-label').textContent = `(${year} • ตามเดือนปฏิทิน)`;
+    const byMonth = Array.from({ length: 12 }, () => []);
+    yearData.forEach(t => byMonth[txDate(t).getMonth()].push(t));
+    const now = new Date();
+    const color = v => v < 0 ? 'text-red-500' : 'text-slate-800';
+    let running = 0;
+    const rows = byMonth.map((list, m) => {
+        if (!list.length) return '';
+        const { inc, exp, sav } = sumTotals(list);
+        const left = inc - exp - sav;
+        running += left;
+        const isNow = year === now.getFullYear() && m === now.getMonth();
+        return `<tr class="border-b border-slate-50 ${isNow ? 'bg-indigo-50/60' : ''}" data-leftover-month="${m}">
+            <td class="py-1.5 pl-1">${MONTH_SHORT[m]}${isNow ? ' <span class="text-[9px] text-indigo-500">(เดือนนี้)</span>' : ''}</td>
+            <td class="py-1.5 text-right text-slate-500 hidden sm:table-cell">${formatMoney(inc)}</td>
+            <td class="py-1.5 text-right text-slate-500 hidden sm:table-cell">${formatMoney(exp)}</td>
+            <td class="py-1.5 text-right text-slate-500 hidden sm:table-cell">${formatMoney(sav)}</td>
+            <td class="py-1.5 text-right font-semibold ${color(left)}">${formatMoney(left)}</td>
+            <td class="py-1.5 pr-1 text-right text-slate-500 ${running < 0 ? 'text-red-400' : ''}">${formatMoney(running)}</td>
+        </tr>`;
+    }).join('');
+    document.getElementById('leftover-table').innerHTML = !rows
+        ? '<div class="text-center text-slate-400 text-xs py-4">ยังไม่มีรายการในปีนี้</div>'
+        : `<table class="w-full text-xs">
+            <thead><tr class="text-[10px] text-slate-400 border-b border-slate-100">
+                <th class="text-left font-medium pb-1.5 pl-1">เดือน</th>
+                <th class="text-right font-medium pb-1.5 hidden sm:table-cell">รายรับ</th>
+                <th class="text-right font-medium pb-1.5 hidden sm:table-cell">รายจ่าย</th>
+                <th class="text-right font-medium pb-1.5 hidden sm:table-cell">เงินออม</th>
+                <th class="text-right font-medium pb-1.5">เงินเหลือ</th>
+                <th class="text-right font-medium pb-1.5 pr-1">สะสม</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+            <tfoot><tr class="font-bold">
+                <td class="pt-2 pl-1" colspan="1">รวมทั้งปี</td>
+                <td class="hidden sm:table-cell" colspan="3"></td>
+                <td id="leftover-year-total" class="pt-2 text-right ${color(running)}">${formatMoney(running)}</td>
+                <td></td>
+            </tr></tfoot>
+        </table>`;
+}
+
+// --- รายงานเทียบเดือนต่อเดือน (ตามเดือนปฏิทิน) ---
+function txInMonth(y, m) {
+    return allTransactions.filter(t => { const d = txDate(t); return d.getFullYear() === y && d.getMonth() === m; });
+}
+// รายจ่ายสุทธิแยกหมวด (รายจ่าย − คืนเงิน) ไม่นับหมวด "จ่ายจากเงินเก็บ" เหมือนรายงานพิมพ์
+function expenseByCategory(list) {
+    const map = {};
+    list.forEach(t => {
+        if (bucketMap.saved.includes(t.category)) return;
+        const v = parseFloat(t.amount);
+        if (t.type === 'expense') map[t.category] = (map[t.category] || 0) + v;
+        else if (t.type === 'refund') map[t.category] = (map[t.category] || 0) - v;
+    });
+    return map;
+}
+const prevMonthOf = (y, m) => m === 0 ? [y - 1, 11] : [y, m - 1];
+let momTrendCat = null;
+
+function renderMonthCompare(year, monthStr) {
+    const card = document.getElementById('mom-card');
+    if (monthStr === 'all') { card.classList.add('hidden'); return; }
+    card.classList.remove('hidden');
+    const m = parseInt(monthStr);
+    const [py, pm] = prevMonthOf(year, m);
+    document.getElementById('mom-label').textContent = `(${MONTH_SHORT[m]} ${year} เทียบ ${MONTH_SHORT[pm]} ${py})`;
+
+    const cur = txInMonth(year, m), prev = txInMonth(py, pm);
+    const a = sumTotals(cur), b = sumTotals(prev);
+    const pct = (now, before) => before > 0 ? ((now - before) / before * 100) : null;
+    // upGood: ค่าที่เพิ่มขึ้นแล้วดี (รายรับ เงินออม เงินเหลือ) / รายจ่ายเพิ่มขึ้น = ไม่ดี
+    const change = (now, before, upGood) => {
+        const d = now - before;
+        if (Math.abs(d) < 0.005) return '<span class="text-slate-400">เท่าเดิม</span>';
+        const good = (d > 0) === upGood;
+        const p = pct(now, before);
+        return `<span class="${good ? 'text-emerald-600' : 'text-red-500'}">${d > 0 ? '▲' : '▼'} ${formatMoney(Math.abs(d))}${p === null ? '' : ` (${Math.abs(p).toFixed(0)}%)`}</span>`;
+    };
+    const tile = (label, now, before, upGood, key) => `
+        <div class="bg-slate-50 p-2.5 rounded-xl" data-mom-tile="${key}">
+            <div class="text-[10px] text-slate-500">${label}</div>
+            <div class="text-sm font-bold text-slate-800">฿${formatMoney(now)}</div>
+            <div class="text-[10px] font-semibold">${change(now, before, upGood)}</div>
+            <div class="text-[9px] text-slate-400">เดือนก่อน ฿${formatMoney(before)}</div>
+        </div>`;
+    document.getElementById('mom-summary').innerHTML =
+        tile('รายรับ', a.inc, b.inc, true, 'inc') +
+        tile('รายจ่าย', a.exp, b.exp, false, 'exp') +
+        tile('เงินออม', a.sav, b.sav, true, 'sav') +
+        tile('เงินเหลือ', a.inc - a.exp - a.sav, b.inc - b.exp - b.sav, true, 'left');
+
+    const ca = expenseByCategory(cur), cb = expenseByCategory(prev);
+    const rows = [...new Set([...Object.keys(ca), ...Object.keys(cb)])]
+        .map(c => ({ c, now: ca[c] || 0, before: cb[c] || 0 }))
+        .filter(r => Math.abs(r.now) > 0.005 || Math.abs(r.before) > 0.005)
+        .sort((x, y) => Math.abs(y.now - y.before) - Math.abs(x.now - x.before));
+    const table = document.getElementById('mom-table');
+    if (!rows.length) {
+        table.innerHTML = '<div class="text-center text-slate-400 text-xs py-4">ยังไม่มีรายจ่ายในสองเดือนนี้</div>';
+    } else {
+        table.innerHTML = `<table class="w-full text-xs">
+            <thead><tr class="text-[10px] text-slate-400 border-b border-slate-100">
+                <th class="text-left font-medium pb-1.5 pl-1">หมวด</th>
+                <th class="text-right font-medium pb-1.5">เดือนก่อน</th>
+                <th class="text-right font-medium pb-1.5">เดือนนี้</th>
+                <th class="text-right font-medium pb-1.5 pr-1">เปลี่ยน</th>
+            </tr></thead>
+            <tbody>${rows.map(r => {
+                const isNew = r.before <= 0.005 && r.now > 0;
+                const ch = isNew ? '<span class="text-red-500">ใหม่</span>' : change(r.now, r.before, false);
+                return `<tr class="border-b border-slate-50 cursor-pointer hover:bg-slate-50 ${r.c === momTrendCat ? 'bg-indigo-50/60' : ''}" data-mom-cat="${escHtml(r.c)}">
+                    <td class="py-1.5 pl-1 truncate max-w-[110px]">${escHtml(r.c)}</td>
+                    <td class="py-1.5 text-right text-slate-500">${formatMoney(r.before)}</td>
+                    <td class="py-1.5 text-right font-semibold text-slate-800">${formatMoney(r.now)}</td>
+                    <td class="py-1.5 pr-1 text-right text-[10px] font-semibold whitespace-nowrap">${ch}</td>
+                </tr>`;
+            }).join('')}</tbody>
+        </table>`;
+    }
+    renderMomTrend(year, m);
+}
+
+// แนวโน้ม 6 เดือนของหมวดที่เลือก (สิ้นสุดที่เดือนที่เลือก)
+function renderMomTrend(year, m) {
+    const box = document.getElementById('mom-trend');
+    if (charts['momTrend']) { charts['momTrend'].destroy(); delete charts['momTrend']; }
+    if (!momTrendCat) { box.classList.add('hidden'); return; }
+    box.classList.remove('hidden');
+    const labels = [], values = [];
+    let y = year, mm = m;
+    for (let i = 0; i < 6; i++) {
+        labels.unshift(`${MONTH_SHORT[mm]} ${String(y).slice(2)}`);
+        values.unshift(expenseByCategory(txInMonth(y, mm))[momTrendCat] || 0);
+        [y, mm] = prevMonthOf(y, mm);
+    }
+    const avg = values.reduce((s, v) => s + v, 0) / 6;
+    document.getElementById('mom-trend-title').innerHTML =
+        `📊 ${escHtml(momTrendCat)} <span class="text-slate-400 font-normal">• เฉลี่ย 6 เดือน ฿${formatMoney(avg)}/เดือน</span>`;
+    box.dataset.values = values.join(',');
+    if (typeof Chart === 'undefined') return;
+    charts['momTrend'] = new Chart(document.getElementById('momTrendChart').getContext('2d'), {
+        type: 'bar',
+        data: { labels, datasets: [{ label: momTrendCat, data: values, backgroundColor: '#818cf8', hoverBackgroundColor: '#6366f1', borderRadius: 4, barPercentage: 0.5 }] },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ฿' + formatMoney(c.parsed.y) } } },
+            scales: {
+                y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10, family: 'Prompt' }, callback: v => v.toLocaleString() } },
+                x: { grid: { display: false }, ticks: { font: { size: 10, family: 'Prompt' } } }
+            }
+        }
+    });
+}
+document.getElementById('mom-table').addEventListener('click', e => {
+    const row = e.target.closest('tr[data-mom-cat]');
+    if (!row) return;
+    momTrendCat = momTrendCat === row.dataset.momCat ? null : row.dataset.momCat; // แตะซ้ำ = ปิด
+    renderMonthCompare(parseInt(document.getElementById('filter-year').value), document.getElementById('filter-month').value);
+});
+
 function renderYearlyChart(data) {
     const ctx = document.getElementById('yearlyChart').getContext('2d');
     if (charts['yearly']) charts['yearly'].destroy();
@@ -938,7 +1255,7 @@ function renderYearlyChart(data) {
     const exp = new Array(12).fill(0);
 
     data.forEach(t => {
-        const m = new Date(t.date).getMonth();
+        const m = txDate(t).getMonth();
         const v = parseFloat(t.amount);
         if(t.type === 'income') inc[m] += v;
         else if(t.type === 'expense' && !bucketMap.saved.includes(t.category)) exp[m] += v;
@@ -998,6 +1315,7 @@ function renderYearlyChart(data) {
 let calendarDate = new Date();
 
 window.changeCalendarMonth = function(delta) {
+    calendarDate.setDate(1); // กันวันที่ 29-31 ทำให้ข้ามเดือน
     calendarDate.setMonth(calendarDate.getMonth() + delta);
     renderCalendar();
 }
@@ -1009,9 +1327,11 @@ function renderCalendar() {
     document.getElementById('calendar-month-label').textContent = `${monthNames[month]} ${year}`;
 
     const dayData = {};
+    const monthTx = [];
     allTransactions.forEach(t => {
-        const d = new Date(t.date);
+        const d = txDate(t);
         if (d.getFullYear() === year && d.getMonth() === month) {
+            monthTx.push(t);
             const day = d.getDate();
             if (!dayData[day]) dayData[day] = { income: 0, expense: 0, savings: 0, refund: 0 };
             const v = parseFloat(t.amount);
@@ -1022,12 +1342,7 @@ function renderCalendar() {
         }
     });
 
-    let mInc = 0, mExp = 0, mSav = 0;
-Object.values(dayData).forEach(d => {
-    mInc += d.income;
-    mExp += d.expense - d.refund;
-    mSav += d.savings;
-});
+    const { inc: mInc, exp: mExp, sav: mSav } = sumTotals(monthTx);
 document.getElementById('cal-sum-inc').textContent = formatNumberShort(mInc);
 document.getElementById('cal-sum-exp').textContent = formatNumberShort(mExp);
 document.getElementById('cal-sum-sav').textContent = formatNumberShort(mSav);
@@ -1078,7 +1393,7 @@ document.getElementById('cal-sum-sav').textContent = formatNumberShort(mSav);
 
 window.openDayDetail = function(year, month, day) {
     const targetDateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    const dayTransactions = allTransactions.filter(t => t.date.substring(0, 10) === targetDateStr);
+    const dayTransactions = allTransactions.filter(t => txDay(t) === targetDateStr);
 
     const panel = document.getElementById('calendar-day-detail');
     const title = document.getElementById('calendar-day-title');
@@ -1103,9 +1418,9 @@ window.openDayDetail = function(year, month, day) {
                 amountText = formatMoney(Math.abs(v));
             }
 
-            let walletInfo = WALLET_LABELS[t.wallet] || t.wallet || '';
+            let walletInfo = walletLabel(t.wallet) || '';
             if (t.type === 'transfer') {
-                walletInfo = `${WALLET_LABELS[t.wallet] || t.wallet || ''} → ${WALLET_LABELS[t.toWallet] || t.toWallet || ''}`;
+                walletInfo = `${walletLabel(t.wallet) || ''} → ${walletLabel(t.toWallet) || ''}`;
             }
 
             const editBtn = t.type === 'adjust' ? '' :
@@ -1114,8 +1429,8 @@ window.openDayDetail = function(year, month, day) {
             return `
             <div class="flex justify-between items-center py-2 border-b border-slate-50 last:border-0">
                 <div class="flex flex-col overflow-hidden">
-                    <span class="text-xs font-bold text-slate-700 truncate">${t.category}</span>
-                    <span class="text-[10px] text-slate-400 truncate">${walletInfo} ${t.description ? '• ' + t.description : ''}</span>
+                    <span class="text-xs font-bold text-slate-700 truncate">${escHtml(t.category)}</span>
+                    <span class="text-[10px] text-slate-400 truncate">${escHtml(walletInfo)} ${t.description ? '• ' + escHtml(t.description) : ''}</span>
                 </div>
                 <div class="flex items-center gap-2 shrink-0 pl-2">
                     <span class="text-xs font-bold ${amountColor}">${sign}${amountText}</span>
@@ -1153,7 +1468,7 @@ window.switchTab = function(tabName) {
 
 window.resetFormState = function() { 
     document.getElementById('transaction-form').reset();
-    document.getElementById('date').valueAsDate = new Date();
+    document.getElementById('date').value = todayString();
     
     const form = document.getElementById('transaction-form');
     delete form.dataset.editId;
@@ -1171,8 +1486,9 @@ window.resetFormState = function() {
     // populateCategoryDropdown จะจัดการสลับช่องหมวดหมู่ / กระเป๋าปลายทาง ให้เอง
     populateCategoryDropdown();
     
-    document.getElementById('wallet').value = 'Kplus';
-    document.getElementById('to-wallet').value = 'Kplus';
+    refreshWalletSelects(); // เอาตัวเลือก "(ลบแล้ว)" ที่เพิ่มตอนแก้ไขออก
+    document.getElementById('wallet').value = defaultWallet();
+    document.getElementById('to-wallet').value = defaultWallet();
 }
 
 window.editItem = function(id) { 
@@ -1184,11 +1500,11 @@ window.editItem = function(id) {
         document.getElementById('type').value = item.type;
         populateCategoryDropdown(item.category);
         document.getElementById('amount').value = item.amount;
-        if(item.date) document.getElementById('date').value = item.date.substring(0, 10);
+        if(item.date) document.getElementById('date').value = txDay(item);
         document.getElementById('description').value = item.description || '';
         
-        document.getElementById('wallet').value = item.wallet || 'Kplus'; 
-        document.getElementById('to-wallet').value = item.toWallet || 'Kplus';
+        selectWallet('wallet', item.wallet || 'Kplus');
+        selectWallet('to-wallet', item.toWallet || defaultWallet());
 
         document.getElementById('record-title').textContent = 'แก้ไขรายการ';
         document.getElementById('form-subtitle').innerHTML = '✏️ แก้ไขข้อมูล';
@@ -1210,6 +1526,7 @@ window.editItem = function(id) {
 }
 
 function renderSubscriptions() {
+    renderDueBills();
     const container = document.getElementById('subs-list');
     if(allSubscriptions.length === 0) {
         container.innerHTML = '<div class="text-center p-6 bg-white rounded-2xl border border-slate-100 text-slate-400 text-sm">ยังไม่มีบิลประจำ<br>เพิ่มบิลใหม่ด้านล่างได้เลยครับ👇</div>';
@@ -1222,13 +1539,24 @@ function renderSubscriptions() {
         if (sub.type === 'income') { amountColor = 'text-green-600'; icon = '💰'; }
         else if (sub.type === 'savings') { amountColor = 'text-blue-600'; icon = '🏦'; }
 
+        const paid = subPaidInPeriod(sub);
+        const f = sub.frequency || 'monthly';
+        let status;
+        if (f === 'daily') status = paid.length
+            ? `<span class="text-emerald-600">✅ วันนี้บันทึกแล้ว ${paid.length} ครั้ง (฿${formatMoney(paid.reduce((s, t) => s + parseFloat(t.amount), 0))})</span>`
+            : '<span class="text-slate-400">วันนี้ยังไม่ได้บันทึก</span>';
+        else status = paid.length
+            ? `<span class="text-emerald-600">✅ จ่ายแล้ว${f === 'yearly' ? 'ปีนี้' : 'เดือนนี้'} (${txDay(paid[0]).substring(8, 10)}/${txDay(paid[0]).substring(5, 7)})</span>`
+            : `<span class="text-amber-600">⏳ ยังไม่จ่าย${f === 'yearly' ? 'ปีนี้' : 'เดือนนี้'}</span>`;
+
         return `
         <div class="p-4 bg-white rounded-2xl shadow-sm border border-slate-100">
             <div class="flex justify-between items-start mb-3">
                 <div>
-                    <div class="font-bold text-slate-800 text-sm">${icon} ${sub.title}</div>
-                    <div class="text-[10px] text-slate-500 mt-0.5">หมวดหมู่: ${sub.category} • ${getSubScheduleText(sub)}</div>
-<div class="text-[10px] text-slate-400">กระเป๋า: ${WALLET_LABELS[sub.wallet || 'Kplus'] || sub.wallet}</div>
+                    <div class="font-bold text-slate-800 text-sm">${icon} ${escHtml(sub.title)}</div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">หมวดหมู่: ${escHtml(sub.category)} • ${getSubScheduleText(sub)}</div>
+<div class="text-[10px] text-slate-400">กระเป๋า: ${walletLabel(sub.wallet || 'Kplus')}</div>
+                    <div class="text-[10px] font-semibold mt-0.5" data-sub-status>${status}</div>
                 </div>
                 <div class="font-bold ${amountColor}">฿${formatMoney(sub.amount)}</div>
             </div>
@@ -1412,12 +1740,19 @@ async function renameCategory(idx) {
     const newName = input.trim();
     if (!newName || newName === oldName) return;
     if (categories[t].includes(newName)) { alert('มีหมวดหมู่นี้อยู่แล้วครับ'); return; }
+    // หมวดเป้าหมาย (ชื่อตรงกันทั้งเงินออมและรายจ่าย): ต้องเปลี่ยนชื่อทั้งคู่ ไม่งั้นยอดกระเป๋าย้อนหลังจะเปลี่ยน
+    const pair = isGoalSavingsCat(oldName) && (t === 'expense' || t === 'savings') ? (t === 'expense' ? 'savings' : 'expense') : null;
+    if (pair && categories[pair].includes(newName)) { alert(`มีหมวด "${newName}" อยู่แล้วในอีกฝั่งของเป้าหมายครับ`); return; }
     const before = snapshotCategoryConfig();
     categories[t][idx] = newName;
+    if (pair) categories[pair] = categories[pair].map(c => c === oldName ? newName : c);
     bucketMap.wants = bucketMap.wants.map(c => c === oldName ? newName : c);
     bucketMap.saved = bucketMap.saved.map(c => c === oldName ? newName : c);
     rebuildDerivedCategories();
-    await commitCategoryChange(before, () => propagateCategoryRename(t, oldName, newName));
+    await commitCategoryChange(before, async () => {
+        await propagateCategoryRename(t, oldName, newName);
+        if (pair) await propagateCategoryRename(pair, oldName, newName);
+    });
 }
 
 async function deleteCategory(idx) {
@@ -1426,6 +1761,9 @@ async function deleteCategory(idx) {
     if (name === SYSTEM_CAT) return;
     if (categories[t].length <= 1) { alert('ต้องเหลืออย่างน้อย 1 หมวดหมู่ครับ'); return; }
     if (!confirm(`ลบหมวดหมู่ "${name}" ออกจากตัวเลือก?\n(รายการเก่าที่ใช้หมวดนี้จะยังอยู่ ไม่ถูกลบ)`)) return;
+    // ลบฝั่งใดฝั่งหนึ่งของหมวดเป้าหมาย: เงินออมเก่าของหมวดนี้จะกลับไปหักยอดกระเป๋า
+    if (isGoalSavingsCat(name) && allTransactions.some(x => x.type === 'savings' && x.category === name)
+        && !confirm(`⚠️ "${name}" เป็นหมวดเป้าหมาย ถ้าลบ เงินออมที่เคยเก็บในหมวดนี้จะถูกหักออกจากยอดกระเป๋า (ยอดกระเป๋าจะลดลง)\n\nยืนยันลบ?`)) return;
     const before = snapshotCategoryConfig();
     categories[t].splice(idx, 1);
     bucketMap.wants = bucketMap.wants.filter(c => c !== name);
@@ -1458,6 +1796,146 @@ document.getElementById('cat-list').addEventListener('change', e => {
 });
 document.getElementById('cat-new-name').addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); window.addCategoryFromModal(); }
+});
+
+// ==========================================
+// --- WALLET MANAGER (เพิ่ม/แก้ชื่อ/ลบกระเป๋าเงิน) ---
+// key ของกระเป๋าไม่เปลี่ยน (รายการเก่าอ้างด้วย key) เปลี่ยนได้แค่ชื่อที่แสดง
+// ชื่อของกระเป๋าที่ลบไปแล้ว: เก็บไว้แสดงในรายการเก่า (ไม่งั้นจะเห็นเป็น key เช่น w_abc)
+const REMOVED_WALLETS = {};
+function walletLabel(key) {
+    return WALLET_LABELS[key] || REMOVED_WALLETS[key] || key;
+}
+function snapshotWalletConfig() {
+    return { list: Object.entries(WALLET_LABELS).map(([key, label]) => ({ key, label })), removed: { ...REMOVED_WALLETS } };
+}
+function applyWalletConfig(cfg) {
+    if (!Array.isArray(cfg.list) || !cfg.list.length) return;
+    Object.keys(WALLET_LABELS).forEach(k => delete WALLET_LABELS[k]);
+    cfg.list.forEach(w => { WALLET_LABELS[w.key] = w.label; });
+    Object.keys(REMOVED_WALLETS).forEach(k => delete REMOVED_WALLETS[k]);
+    Object.assign(REMOVED_WALLETS, cfg.removed || {});
+}
+function defaultWallet() {
+    return Object.keys(WALLET_LABELS)[0];
+}
+// เลือกกระเป๋าใน select ถ้าเป็นกระเป๋าที่ลบไปแล้ว เพิ่มเป็นตัวเลือกชั่วคราว ข้อมูลตอนแก้ไขจะได้ไม่เปลี่ยนเอง
+function selectWallet(id, key) {
+    const sel = document.getElementById(id);
+    if (![...sel.options].some(o => o.value === key)) {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = (walletLabel(key)) + ' (ลบแล้ว)';
+        sel.appendChild(opt);
+    }
+    sel.value = key;
+}
+function refreshWalletSelects() {
+    ['wallet', 'to-wallet', 'sub-wallet', 'list-wallet'].forEach(id => {
+        const sel = document.getElementById(id);
+        const current = sel.value;
+        sel.innerHTML = id === 'list-wallet' ? '<option value="all">ทุกกระเป๋าเงิน</option>' : '';
+        Object.entries(WALLET_LABELS).forEach(([key, label]) => {
+            const opt = document.createElement('option');
+            opt.value = key;
+            opt.textContent = label;
+            sel.appendChild(opt);
+        });
+        if ([...sel.options].some(o => o.value === current)) sel.value = current;
+    });
+}
+function renderWalletManager() {
+    const entries = Object.entries(WALLET_LABELS);
+    const arrow = (dir, key, off) => `<button type="button" data-action="${dir}" data-key="${escHtml(key)}" ${off ? 'disabled' : ''} class="text-[10px] bg-slate-100 text-slate-600 w-6 h-6 rounded-md hover:bg-slate-200 disabled:opacity-30">${dir === 'up' ? '↑' : '↓'}</button>`;
+    document.getElementById('wallet-list').innerHTML = entries.map(([key, label], i) => `
+        <div class="flex items-center justify-between gap-2 py-2">
+            <div class="flex gap-0.5 shrink-0">${arrow('up', key, i === 0)}${arrow('down', key, i === entries.length - 1)}</div>
+            <span class="text-sm text-slate-700 truncate flex-1 min-w-0">${escHtml(label)}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[10px] text-slate-400">฿${formatMoney(currentWalletBalances[key] || 0)}</span>
+                <button type="button" data-action="rename" data-key="${escHtml(key)}" class="text-[10px] bg-amber-50 text-amber-600 px-2.5 py-1 rounded-md hover:bg-amber-100">แก้ชื่อ</button>
+                <button type="button" data-action="delete" data-key="${escHtml(key)}" class="text-[10px] bg-red-50 text-red-500 px-2.5 py-1 rounded-md hover:bg-red-100">ลบ</button>
+            </div>
+        </div>`).join('');
+}
+async function commitWalletChange(before) {
+    const loading = document.getElementById('global-loading');
+    loading.style.display = 'flex';
+    try {
+        await setDoc(doc(db, "budgets", "config-wallets"), snapshotWalletConfig());
+    } catch (error) {
+        applyWalletConfig(before); // บันทึกไม่สำเร็จ: ย้อนกลับ
+        alert('บันทึกกระเป๋าเงินไม่สำเร็จ: ' + error.message);
+    }
+    loading.style.display = 'none';
+    refreshWalletSelects();
+    updateDashboardUI();
+    updateSearchUI();
+    renderSubscriptions();
+    renderWalletManager();
+}
+const walletLabelTaken = name => Object.values(WALLET_LABELS).includes(name);
+
+window.openWalletManager = function() {
+    document.getElementById('wallet-modal').classList.remove('hidden');
+    renderWalletManager();
+};
+window.closeWalletManager = function() {
+    document.getElementById('wallet-modal').classList.add('hidden');
+};
+window.addWalletFromModal = async function() {
+    const input = document.getElementById('wallet-new-name');
+    const name = input.value.trim();
+    if (!name) return;
+    if (walletLabelTaken(name)) { alert('มีกระเป๋าชื่อนี้อยู่แล้วครับ'); return; }
+    const before = snapshotWalletConfig();
+    WALLET_LABELS['w_' + Date.now().toString(36)] = name;
+    input.value = '';
+    await commitWalletChange(before);
+};
+async function renameWallet(key) {
+    const input = prompt(`เปลี่ยนชื่อกระเป๋า "${WALLET_LABELS[key]}" เป็น:`, WALLET_LABELS[key]);
+    if (input === null) return;
+    const name = input.trim();
+    if (!name || name === WALLET_LABELS[key]) return;
+    if (walletLabelTaken(name)) { alert('มีกระเป๋าชื่อนี้อยู่แล้วครับ'); return; }
+    const before = snapshotWalletConfig();
+    WALLET_LABELS[key] = name;
+    await commitWalletChange(before);
+}
+async function deleteWallet(key) {
+    if (Object.keys(WALLET_LABELS).length <= 1) { alert('ต้องเหลืออย่างน้อย 1 กระเป๋าครับ'); return; }
+    const label = WALLET_LABELS[key];
+    const bal = currentWalletBalances[key] || 0;
+    const subs = allSubscriptions.filter(s => (s.wallet || 'Kplus') === key).length;
+    let msg = `ลบกระเป๋า "${label}" ออกจากตัวเลือก?\n(รายการเก่าที่ใช้กระเป๋านี้จะยังอยู่ ไม่ถูกลบ)`;
+    if (Math.abs(bal) > 0.005) msg += `\n\n⚠️ ยังมียอดคงเหลือ ฿${formatMoney(bal)} จะยังแสดงในยอดคงเหลือจนกว่าจะโอนออกหรือปรับยอดเป็น 0`;
+    if (subs) msg += `\n\n⚠️ มีบิลประจำ ${subs} รายการที่ใช้กระเป๋านี้ (ยังจ่ายได้ตามเดิม แต่ควรแก้ไขบิลให้ใช้กระเป๋าอื่น)`;
+    if (!confirm(msg)) return;
+    const before = snapshotWalletConfig();
+    REMOVED_WALLETS[key] = label;
+    delete WALLET_LABELS[key];
+    await commitWalletChange(before);
+}
+document.getElementById('wallet-list').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    if (btn.dataset.action === 'rename') renameWallet(btn.dataset.key);
+    else if (btn.dataset.action === 'delete') deleteWallet(btn.dataset.key);
+    else moveWallet(btn.dataset.key, btn.dataset.action === 'up' ? -1 : 1);
+});
+// เรียงลำดับกระเป๋า: ลำดับใน WALLET_LABELS คือลำดับที่แสดงทุกที่ (ยอดคงเหลือ, dropdown)
+async function moveWallet(key, dir) {
+    const entries = Object.entries(WALLET_LABELS);
+    const i = entries.findIndex(([k]) => k === key), j = i + dir;
+    if (i < 0 || j < 0 || j >= entries.length) return;
+    [entries[i], entries[j]] = [entries[j], entries[i]];
+    const before = snapshotWalletConfig();
+    applyWalletConfig({ list: entries.map(([k, label]) => ({ key: k, label })), removed: before.removed });
+    await commitWalletChange(before);
+}
+document.getElementById('wallet-new-name').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); window.addWalletFromModal(); }
 });
 
 // ==========================================
@@ -1523,26 +2001,23 @@ document.getElementById('sub-type').addEventListener('change', () => populateSub
 function initFilters() {
     const yearSelect = document.getElementById('filter-year');
     const currentYear = new Date().getFullYear();
+    const listYearSelect = document.getElementById('list-year');
     for (let y = currentYear - 2; y <= currentYear + 1; y++) {
-        const opt = document.createElement('option');
-        opt.value = y;
-        opt.textContent = y;
-        if (y === currentYear) opt.selected = true;
-        yearSelect.appendChild(opt);
+        [yearSelect, listYearSelect].forEach(sel => {
+            const opt = document.createElement('option');
+            opt.value = y;
+            opt.textContent = y;
+            if (y === currentYear) opt.selected = true;
+            sel.appendChild(opt);
+        });
     }
-    
-    rebuildSearchCategoryFilter();
 
-    const listWalletSelect = document.getElementById('list-wallet');
-Object.keys(WALLET_LABELS).forEach(w => {
-    const opt = document.createElement('option');
-    opt.value = w;
-    opt.textContent = WALLET_LABELS[w];
-    listWalletSelect.appendChild(opt);
-});
-document.getElementById('list-wallet').addEventListener('change', updateSearchUI);
+    rebuildSearchCategoryFilter();
+    refreshWalletSelects();
+    document.getElementById('list-wallet').addEventListener('change', updateSearchUI);
 
     document.getElementById('filter-year').addEventListener('change', updateDashboardUI);
+    document.getElementById('list-year').addEventListener('change', updateSearchUI);
     document.getElementById('filter-month').addEventListener('change', updateDashboardUI);
     document.getElementById('list-month').addEventListener('change', updateSearchUI);
     document.getElementById('list-category').addEventListener('change', updateSearchUI);
@@ -1587,6 +2062,16 @@ document.getElementById('btn-login').addEventListener('click', async () => {
         err.classList.remove('hidden');
     }
 });
+window.logout = async function() {
+    if (!confirm('ออกจากระบบ?')) return;
+    try {
+        await signOut(auth);
+        location.reload(); // ล้างข้อมูลที่ค้างในหน้า + รีเซ็ตฟอร์มล็อกอิน
+    } catch (error) {
+        alert('ออกจากระบบไม่สำเร็จ: ' + error.message);
+    }
+};
+
 //report
 window.printMonthlyReport = function() {
     const y = parseInt(document.getElementById('filter-year').value);
@@ -1597,27 +2082,26 @@ window.printMonthlyReport = function() {
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
     const data = allTransactions
-        .filter(t => { const d = new Date(t.date); return d.getFullYear() === y && d.getMonth() === mi; })
+        .filter(t => { const d = txDate(t); return d.getFullYear() === y && d.getMonth() === mi; })
         .sort((a, b) => new Date(a.date) - new Date(b.date));
 
-    let inc = 0, exp = 0, sav = 0;
+    const { inc, exp, sav } = sumTotals(data);
     const catMap = {};
     data.forEach(t => {
+        if (bucketMap.saved.includes(t.category)) return;
         const v = parseFloat(t.amount);
-        if (t.type === 'income') inc += v;
-        else if (t.type === 'expense') { exp += v; catMap[t.category] = (catMap[t.category] || 0) + v; }
-        else if (t.type === 'refund') { exp -= v; catMap[t.category] = (catMap[t.category] || 0) - v; }
-        else if (t.type === 'savings') sav += v;
+        if (t.type === 'expense') catMap[t.category] = (catMap[t.category] || 0) + v;
+        else if (t.type === 'refund') catMap[t.category] = (catMap[t.category] || 0) - v;
     });
     const catRows = Object.entries(catMap).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1])
         .map(([c, v]) => `<tr><td>${esc(c)}</td><td class="r">${formatMoney(v)}</td><td class="r">${exp > 0 ? (v / exp * 100).toFixed(1) : 0}%</td></tr>`).join('');
 
     const typeLabel = { income: 'รายรับ', expense: 'รายจ่าย', savings: 'เงินออม', refund: 'คืนเงิน', transfer: 'โอน', adjust: 'ปรับยอด' };
     const txRows = data.map(t => {
-        const d = new Date(t.date);
+        const d = txDate(t);
         const dateStr = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
-        let wallet = WALLET_LABELS[t.wallet] || t.wallet || '';
-        if (t.type === 'transfer') wallet += ' → ' + (WALLET_LABELS[t.toWallet] || t.toWallet || '');
+        let wallet = walletLabel(t.wallet) || '';
+        if (t.type === 'transfer') wallet += ' → ' + (walletLabel(t.toWallet) || '');
         const cls = (t.type === 'income' || t.type === 'refund') ? 'g' : (t.type === 'expense' ? 'rd' : '');
         return `<tr><td>${dateStr}</td><td>${typeLabel[t.type] || t.type}</td><td>${esc(t.category)}</td><td>${esc(wallet)}</td><td>${esc(t.description)}</td><td class="r ${cls}">${formatMoney(t.amount)}</td></tr>`;
     }).join('');
@@ -1640,7 +2124,7 @@ window.printMonthlyReport = function() {
       <div class="box">รายรับรวม<b class="g">${formatMoney(inc)}</b></div>
       <div class="box">รายจ่ายรวม<b class="rd">${formatMoney(exp)}</b></div>
       <div class="box">เงินออมรวม<b>${formatMoney(sav)}</b></div>
-      <div class="box">คงเหลือสุทธิ<b>${formatMoney(inc - exp - sav)}</b></div>
+      <div class="box">เงินเหลือ<b>${formatMoney(inc - exp - sav)}</b></div>
     </div>
     <h2>สรุปรายจ่ายแยกหมวดหมู่</h2>
     <table><tr><th>หมวดหมู่</th><th class="r">จำนวนเงิน</th><th class="r">สัดส่วน</th></tr>${catRows || '<tr><td colspan="3">ไม่มีข้อมูล</td></tr>'}</table>
@@ -1657,7 +2141,7 @@ window.printMonthlyReport = function() {
 
 // ส่วนของ window.onload
 window.onload = function() {
-    document.getElementById('date').valueAsDate = new Date();
+    document.getElementById('date').value = todayString(); // valueAsDate ใช้วันที่ UTC (ช่วง 00:00-07:00 จะได้เมื่อวาน)
     initFilters(); 
     // เติมตัวเลือกหมวดหมู่ตั้งแต่เริ่ม (เดิมช่องหมวดหมู่ของบิลประจำจะว่างจนกว่าจะเปลี่ยนประเภท)
     populateCategoryDropdown();

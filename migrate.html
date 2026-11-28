@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>Migrate Data to Firebase</title>
+    <style>
+        body { font-family: 'Prompt', sans-serif; padding: 40px; background: #f8fafc; text-align: center; }
+        .box { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-width: 600px; margin: auto; }
+        textarea { width: 100%; padding: 12px; margin-bottom: 20px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; box-sizing: border-box; resize: vertical; }
+        button { background: #4f46e5; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold;}
+        button:hover { background: #4338ca; }
+        #status { margin-top: 20px; font-weight: bold; color: #333; line-height: 1.6; }
+        .step { text-align: left; background: #f1f5f9; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-size: 14px;}
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>🚀 ย้ายข้อมูล (วิธี Copy-Paste)</h2>
+        
+        <div class="step">
+            <b>วิธีทำ:</b><br>
+            1. คลิกลิงก์นี้ (จะเปิดหน้าใหม่): <a href="https://script.google.com/macros/s/AKfycbzuRAd6-1-9h-xjmf5I5Gk5v34JpFxmqtNJtY60ehBb3o1rg0xw-RsNR1julm97VT0a/exec?export=true" target="_blank">เปิดดูข้อมูลจาก Google Sheets</a><br>
+            2. เมื่อหน้าเว็บโหลดเสร็จ ให้กด <b>Ctrl+A</b> (เลือกทั้งหมด) และ <b>Ctrl+C</b> (คัดลอก) ข้อความทั้งหมดในหน้านั้น<br>
+            3. นำมาคลิกขวา -> <b>Paste (วาง)</b> ในกล่องด้านล่างนี้เลยครับ
+        </div>
+
+        <textarea id="json-data" rows="8" placeholder="วางข้อความที่ Copy มา ตรงนี้..."></textarea>
+        <button onclick="startMigration()" id="btn">เริ่มย้ายข้อมูลขึ้น Firebase</button>
+        <p id="status"></p>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        // ⚠️ นำ Config จาก Firebase ของคุณมาใส่ตรงนี้
+        const firebaseConfig = {
+              apiKey: "AIzaSyBouqA5x3XiOISRx0z0cq4mCOV_UwnvQtY",
+  authDomain: "ledger-app-83f7b.firebaseapp.com",
+  projectId: "ledger-app-83f7b",
+  storageBucket: "ledger-app-83f7b.firebasestorage.app",
+  messagingSenderId: "249709513932",
+  appId: "1:249709513932:web:d91d53b97c3a01f4ea0669",
+  measurementId: "G-BETC3RMGQW"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        window.startMigration = async function() {
+            const rawText = document.getElementById('json-data').value.trim();
+            const status = document.getElementById('status');
+            const btn = document.getElementById('btn');
+            
+            if(!rawText) {
+                return alert('กรุณาวางข้อมูลในกล่องข้อความก่อนครับ');
+            }
+
+            let data;
+            try {
+                data = JSON.parse(rawText);
+            } catch(e) {
+                return alert('ข้อมูลที่วางไม่ถูกต้อง กรุณา Copy มาใหม่ทั้งหมดให้ครบถ้วนครับ');
+            }
+
+            btn.disabled = true;
+            btn.style.background = "#ccc";
+            status.innerHTML = `พบรายการ: บัญชีประจำวัน (${data.transactions?.length || 0}), บิลประจำ (${data.subscriptions?.length || 0})<br>⏳ กำลังอัปโหลดขึ้น Firebase...`;
+
+            try {
+                // อัปโหลด transactions
+                if(data.transactions) {
+                    for (let t of data.transactions) {
+                        await setDoc(doc(db, "transactions", String(t.id)), t);
+                    }
+                }
+                
+                // อัปโหลด subscriptions
+                if(data.subscriptions) {
+                    for (let s of data.subscriptions) {
+                        await setDoc(doc(db, "subscriptions", String(s.id)), s);
+                    }
+                }
+
+                // อัปโหลด budgets
+                if(data.budgets) {
+                    for (let key in data.budgets) {
+                        await setDoc(doc(db, "budgets", key), data.budgets[key]);
+                    }
+                }
+
+                status.innerHTML = "🎉 <b>ย้ายข้อมูลเสร็จสมบูรณ์!</b><br>ข้อมูลทั้งหมดอยู่ใน Firebase แล้ว คุณสามารถปิดหน้านี้ได้เลยครับ";
+            } catch(e) {
+                status.innerHTML = "❌ <b>เกิดข้อผิดพลาดในการอัปโหลด:</b> " + e.message;
+                btn.disabled = false;
+                btn.style.background = "#4f46e5";
+            }
+        }
+    </script>
+</body>
+</html>

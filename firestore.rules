@@ -1,0 +1,13 @@
+rules_version = '2';
+
+// ให้เฉพาะบัญชีเจ้าของอ่าน/เขียนได้ (บัญชีอื่นที่ล็อกอินได้ก็เข้าไม่ได้)
+// ก่อนใช้: แทน OWNER_UID ด้วย uid จริง (Firebase Console → Authentication → Users → คอลัมน์ User UID)
+// แล้วเพิ่ม "firestore": { "rules": "firestore.rules" } ใน firebase.json
+// ห้าม deploy ทั้งที่ยังเป็น OWNER_UID — จะล็อกตัวเองออกจากข้อมูลทั้งหมด
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == 'yFjp6SYMHISDO4YEf6B2kHwZ1BZ2';
+    }
+  }
+}

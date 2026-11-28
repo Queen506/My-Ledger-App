@@ -1,0 +1,15 @@
+<script type="importmap">
+{ "imports": {
+  "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js": "./mock-app.js",
+  "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js": "./mock-firestore.js",
+  "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js": "./mock-auth.js"
+} }
+</script>
+<script>
+  // Freeze "now" at 31 Jan 2026 00:30 local time: hits both the day-31 calendar case (A2) and the 00:00-07:00 UTC-date case (A3)
+  const RealDate = Date, NOW = new RealDate(2026, 0, 31, 0, 30).getTime();
+  window.Date = class extends RealDate { constructor(...a) { a.length ? super(...a) : super(NOW); } static now() { return NOW; } };
+  window.__errors = [];
+  window.addEventListener('error', e => __errors.push(e.message));
+  window.addEventListener('unhandledrejection', e => __errors.push(String(e.reason)));
+</script>
