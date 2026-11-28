@@ -10,6 +10,8 @@ const store = window.__db = {
     t7: { type: 'expense', category: 'MedFromSavings', amount: 700,   date: '2026-01-20', description: '', wallet: 'Kplus', toWallet: '' },
     t8: { type: 'expense', category: 'Groceries',      amount: 999,   date: '2025-01-10', description: '', wallet: 'Kplus', toWallet: '' },
     // A8: legacy Google Sheets row stored as ISO with time; local midnight 31 Dec 2025 (= 2025-12-30T17:00Z in Thailand)
+    // soft-deleted on another device: must never show up
+    t10: { type: 'expense', category: 'Groceries', amount: 12345, date: '2026-01-10', description: 'deleted', wallet: 'Kplus', toWallet: '', deleted: true, updatedAt: 5 },
     t9: { type: 'expense', category: 'Groceries',      amount: 100,   date: new Date(2025, 11, 31).toISOString(), description: 'A8 iso', wallet: 'ttb', toWallet: '' },
   },
   subscriptions: {
@@ -35,10 +37,23 @@ export const persistentMultipleTabManager = () => ({});
 export const collection = (db, name) => ({ name });
 // doc(collectionRef) = new auto id, like the real SDK
 export const doc = (a, name, id) => name === undefined ? { name: a.name, id: 'new' + (++seq) } : { name, id };
-export const getDocs = async c => ({ docs: Object.entries(store[c.name]).map(([id, d]) => ({ id, data: () => clone(d) })) });
-export const addDoc = async (c, d) => { const id = 'new' + (++seq); store[c.name][id] = clone(d); return { id }; };
+// updatedAt: serverTimestamp() is stored as an increasing number and read back as a Timestamp-like { toMillis }
+let clock = 1000;
+const TS = '__serverTimestamp';
+export const serverTimestamp = () => TS;
+const save = d => { const o = clone(d); if (o.updatedAt === TS) o.updatedAt = ++clock; return o; };
+const snap = docs => ({ empty: !docs.length, metadata: { fromCache: false },
+  docs: docs.map(([id, d]) => ({ id, data: () => { const o = clone(d); if (typeof o.updatedAt === 'number') { const n = o.updatedAt; o.updatedAt = { toMillis: () => n }; } return o; } })) });
+// window.__reads logs every read: 'full:<col>' | 'delta:<col>' (server) | 'cache:<col>' (free)
+const reads = window.__reads = [];
+export const query = (c, w) => ({ name: c.name, w });
+export const where = (field, op, v) => ({ field, v: +v });
+export const getDocs = async q => {
+  reads.push((q.w ? 'delta:' : 'full:') + q.name);
+  return snap(Object.entries(store[q.name]).filter(([, d]) => !q.w || d[q.w.field] >= q.w.v));
+};
+export const getDocsFromCache = async c => { reads.push('cache:' + c.name); return snap(Object.entries(store[c.name])); };
 // window.__hangWrites: like the real SDK offline, the write lands locally but the promise never resolves
-export const setDoc = (r, d) => { store[r.name][r.id] = clone(d); return window.__hangWrites ? new Promise(() => {}) : Promise.resolve(); };
-export const updateDoc = async (r, d) => { Object.assign(store[r.name][r.id], clone(d)); };
-export const deleteDoc = async r => { delete store[r.name][r.id]; };
+export const setDoc = (r, d) => { store[r.name][r.id] = save(d); return window.__hangWrites ? new Promise(() => {}) : Promise.resolve(); };
+export const updateDoc = async (r, d) => { Object.assign(store[r.name][r.id], save(d)); };
 export const writeBatch = () => { const ops = []; return { update: (r, d) => ops.push([r, d]), commit: async () => ops.forEach(([r, d]) => updateDoc(r, d)) }; };

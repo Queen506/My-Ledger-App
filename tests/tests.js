@@ -11,6 +11,10 @@ async function run() {
   for (let i = 0; i < 100 && ($('dash-income').textContent === '0' || document.readyState !== 'complete'); i++) await sleep(50);
   set('filter-year', '2026'); set('filter-month', '0');
 
+  // reads: first load = full read of each collection, sync marker = newest updatedAt seen (t10 = 5, others none = 1)
+  check('R first load reads full collections', ['transactions', 'subscriptions', 'budgets'].every(c => __reads.includes('full:' + c)) && !__reads.some(r => r.startsWith('delta:')), __reads);
+  check('R sync markers saved', localStorage.getItem('syncAt-transactions') === '5' && localStorage.getItem('syncAt-subscriptions') === '1' && localStorage.getItem('fullSyncAt') === String(Date.now()), { ...localStorage });
+
   // A3: default date is the local date, not the UTC date
   check('A3 default form date = 2026-01-31 (local)', $('date').value === '2026-01-31', $('date').value);
   resetFormState();
@@ -210,6 +214,15 @@ async function run() {
   window.__hangWrites = false;
   delete navigator.onLine;
 
+  // delete = soft delete (deleted flag + updatedAt) so other devices see it via the delta read
+  const offId = Object.keys(__db.transactions).find(id => __db.transactions[id].description === 'offline');
+  const realConfirm = window.confirm; window.confirm = () => true;
+  await deleteItem(offId);
+  window.confirm = realConfirm;
+  check('R delete keeps doc with deleted flag + updatedAt', __db.transactions[offId]?.deleted === true && __db.transactions[offId].updatedAt > 1000, __db.transactions[offId]);
+  check('R deleted item gone from dashboard', num('dash-expense') === expBefore, num('dash-expense'));
+  check('R edits stamped with updatedAt', __db.transactions[busTx[0][0]].updatedAt > 1000, __db.transactions[busTx[0][0]]);
+
   check('no JS errors', __errors.length === 0, __errors);
 
   // B4 export: capture downloads instead of saving files
@@ -241,7 +254,7 @@ async function run() {
   $('btn-backup').click();
   const bk = JSON.parse(await downloads[0].blob.text());
   check('B4 backup filename', downloads[0].name === 'ledger-backup-2026-01-31.json', downloads[0].name);
-  check('B4 backup has every transaction with id', bk.transactions.length === Object.keys(__db.transactions).length && bk.transactions.every(t => t.id), bk.transactions.length);
+  check('B4 backup has every live transaction with id, no sync fields', bk.transactions.length === Object.values(__db.transactions).filter(t => !t.deleted).length && bk.transactions.every(t => t.id && !('updatedAt' in t) && !('deleted' in t)), bk.transactions.length);
   check('B4 backup has subscriptions', bk.subscriptions.length === 3, bk.subscriptions.length);
   check('B4 backup has budgets + category config', bk.budgets['B-2025-10'] && bk.budgets['config-categories'].savings.includes('Notebook'), Object.keys(bk.budgets));
   check('B4 backup budgets shape fits migrate.html (object keyed by doc id)', !Array.isArray(bk.budgets) && Array.isArray(bk.transactions), typeof bk.budgets);
@@ -352,9 +365,25 @@ async function afterLogout() {
   check('B3 after logout: no ledger data rendered', $('dash-income').textContent === '0', $('dash-income').textContent);
   check('B3 after logout: login button usable', !$('btn-login').disabled, $('btn-login').disabled);
   check('no JS errors after reload', __errors.length === 0, __errors);
+  // log back in: the next load must use delta reads + cache, not full reads
+  sessionStorage.setItem('__results', JSON.stringify(out));
+  sessionStorage.setItem('__relogin', '1');
+  sessionStorage.removeItem('__signedOut');
+  location.reload();
+}
+
+async function afterRelogin() {
+  out.length = 0;
+  out.push(...JSON.parse(sessionStorage.getItem('__results')));
+  for (let i = 0; i < 100 && ($('dash-income').textContent === '0' || document.readyState !== 'complete'); i++) await sleep(50);
+  check('R reload: delta read + cache, no full read', ['transactions', 'subscriptions', 'budgets'].every(c => __reads.includes('delta:' + c) && __reads.includes('cache:' + c)) && !__reads.some(r => r.startsWith('full:')), __reads);
+  set('filter-year', '2026'); set('filter-month', '0');
+  check('R reload: same totals from cache (soft-deleted hidden)', num('dash-income') === 30000 && num('dash-expense') === 1300, [num('dash-income'), num('dash-expense')]);
+  check('R reload: category config still applied', [...$('list-category').options].some(o => o.value === 'MedFromSavings'), null);
+  check('no JS errors after relogin', __errors.length === 0, __errors);
   sessionStorage.clear();
   const pre = document.createElement('pre'); pre.id = '__results';
   pre.textContent = '\n' + out.join('\n') + '\n';
   document.body.appendChild(pre);
 }
-(sessionStorage.getItem('__results') ? afterLogout() : run()).catch(e => { const pre = document.createElement('pre'); pre.id = '__results'; pre.textContent = '\nCRASH ' + e.stack + '\n' + out.join('\n') + '\n'; document.body.appendChild(pre); });
+(sessionStorage.getItem('__relogin') ? afterRelogin() : sessionStorage.getItem('__results') ? afterLogout() : run()).catch(e => { const pre = document.createElement('pre'); pre.id = '__results'; pre.textContent = '\nCRASH ' + e.stack + '\n' + out.join('\n') + '\n'; document.body.appendChild(pre); });

@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, updateDoc, deleteDoc, doc, setDoc, writeBatch } 
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, getDocsFromCache, query, where, serverTimestamp, updateDoc, doc, setDoc, writeBatch } 
 from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 
@@ -28,9 +28,11 @@ function commit(p) {
 // สร้าง id ฝั่งเครื่องก่อน (addDoc ต้องรอ server ถึงจะได้ id)
 async function addDocLocal(col, data) {
     const ref = doc(collection(db, col));
-    await commit(setDoc(ref, data));
+    await commit(setDoc(ref, stamp(data)));
     return ref;
 }
+// ทุกการเขียนต้องติด updatedAt (เวลา server) เพื่อให้ loadData อ่านเฉพาะที่เปลี่ยนได้
+const stamp = d => ({ ...d, updatedAt: serverTimestamp() });
 const auth = getAuth(app);
 
 // --- 2. DATA ---
@@ -95,19 +97,40 @@ function txDate(t) {
 }
 
 // --- 3. CORE FIREBASE FUNCTIONS ---
+// ลดการอ่าน: ปกติขอ server เฉพาะเอกสารที่ updatedAt ใหม่กว่าครั้งก่อน แล้วอ่านทั้งหมดจาก cache ในเครื่อง (ไม่นับค่าอ่าน)
+// อ่านเต็มจาก server ครั้งแรกและทุก 7 วัน: เก็บกวาดสิ่งที่แก้/ลบจากที่อื่นโดยไม่มี updatedAt (Firebase Console, migrate.html)
+const FULL_SYNC_MS = 7 * 864e5;
+const lsNum = k => { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+async function readCollection(name, full) {
+    const col = collection(db, name), key = 'syncAt-' + name;
+    const since = full ? 0 : lsNum(key);
+    let snap = await getDocs(since ? query(col, where('updatedAt', '>=', new Date(since))) : col);
+    const fresh = !snap.metadata.fromCache; // false = ออฟไลน์ ได้ของจาก cache
+    let max = since;
+    snap.docs.forEach(d => { const u = d.data().updatedAt; if (u && u.toMillis) max = Math.max(max, u.toMillis()); });
+    if (since) {
+        snap = await getDocsFromCache(col); // getDocs ด้านบนอัปเดต cache แล้ว จึงได้ข้อมูลครบล่าสุด
+        if (snap.empty) return readCollection(name, true); // cache ถูกล้างแต่ localStorage ยังอยู่
+    }
+    if (fresh) lsSet(key, max || 1); // 1 = ยังไม่มีเอกสารไหนมี updatedAt
+    const docs = snap.docs.filter(d => !d.data().deleted).map(d => {
+        const { updatedAt, deleted, ...data } = d.data();
+        return { id: d.id, ...data };
+    });
+    return [docs, fresh];
+}
+
 async function loadData() {
     try {
-        const txSnapshot = await getDocs(collection(db, "transactions"));
-        allTransactions = txSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-
-        const subSnapshot = await getDocs(collection(db, "subscriptions"));
-        allSubscriptions = subSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-
-        const budSnapshot = await getDocs(collection(db, "budgets"));
+        const full = Date.now() - lsNum('fullSyncAt') > FULL_SYNC_MS;
+        const res = await Promise.all(['transactions', 'subscriptions', 'budgets'].map(n => readCollection(n, full)));
+        if (full && res.every(r => r[1])) lsSet('fullSyncAt', Date.now());
+        allTransactions = res[0][0];
+        allSubscriptions = res[1][0];
         allBudgets = {};
-        budSnapshot.docs.forEach(doc => {
-            allBudgets[doc.id] = doc.data();
-        });
+        res[2][0].forEach(({ id, ...data }) => { allBudgets[id] = data; });
 
         // หมวดหมู่ที่ผู้ใช้ตั้งเอง (เก็บไว้ใน budgets/config-categories)
         if (allBudgets['config-categories']) {
@@ -162,7 +185,7 @@ window.addTransaction = async function(e) {
 
     try {
         if (editId) {
-            await commit(updateDoc(doc(db, "transactions", editId), formData));
+            await commit(updateDoc(doc(db, "transactions", editId), stamp(formData)));
             const index = allTransactions.findIndex(t => t.id === editId);
             if(index > -1) allTransactions[index] = { ...allTransactions[index], ...formData }; // คง subId เดิมไว้
         } else {
@@ -186,7 +209,7 @@ window.deleteItem = async function(id) {
     if(confirm('ยืนยันการลบรายการนี้?')) {
         document.getElementById('global-loading').style.display = 'flex';
         try {
-            await commit(deleteDoc(doc(db, "transactions", id)));
+            await commit(updateDoc(doc(db, "transactions", id), stamp({ deleted: true }))); // ลบแบบติดธง ให้เครื่องอื่นรู้ผ่าน updatedAt
             allTransactions = allTransactions.filter(t => t.id !== id);
             document.getElementById('global-loading').style.display = 'none';
             updateDashboardUI();
@@ -270,7 +293,7 @@ window.saveBudgetSettings = async function(e) {
     if (startDate && endDate) { formData.startDate = startDate; formData.endDate = endDate; }
 
     try {
-        await commit(setDoc(doc(db, "budgets", key), formData));
+        await commit(setDoc(doc(db, "budgets", key), stamp(formData)));
         allBudgets[key] = formData;
         btn.textContent = 'บันทึกงบของเดือนนี้'; 
         btn.disabled = false;
@@ -375,7 +398,7 @@ const formData = {
 
     try {
         if(editId) {
-            await commit(updateDoc(doc(db, "subscriptions", editId), formData));
+            await commit(updateDoc(doc(db, "subscriptions", editId), stamp(formData)));
             const index = allSubscriptions.findIndex(s => s.id === editId);
             if(index > -1) allSubscriptions[index] = { id: editId, ...formData };
         } else {
@@ -397,7 +420,7 @@ window.deleteSubscription = async function(id) {
     if(confirm('ยืนยันการลบบิลประจำนี้? (ข้อมูลบัญชีที่เคยบันทึกไปแล้วจะไม่หาย)')) {
         document.getElementById('global-loading').style.display = 'flex';
         try {
-            await commit(deleteDoc(doc(db, "subscriptions", id)));
+            await commit(updateDoc(doc(db, "subscriptions", id), stamp({ deleted: true }))); // ลบแบบติดธง
             allSubscriptions = allSubscriptions.filter(s => s.id !== id);
             document.getElementById('global-loading').style.display = 'none';
             renderSubscriptions();
@@ -1618,7 +1641,7 @@ function snapshotCategoryConfig() {
 }
 
 async function saveCategoryConfig() {
-    await commit(setDoc(doc(db, "budgets", "config-categories"), snapshotCategoryConfig()));
+    await commit(setDoc(doc(db, "budgets", "config-categories"), stamp(snapshotCategoryConfig())));
 }
 
 function escHtml(s) {
@@ -1656,7 +1679,7 @@ async function propagateCategoryRename(type, oldName, newName) {
     ];
     for (let i = 0; i < ops.length; i += 400) {
         const batch = writeBatch(db);
-        ops.slice(i, i + 400).forEach(([col, x]) => batch.update(doc(db, col, x.id), { category: newName }));
+        ops.slice(i, i + 400).forEach(([col, x]) => batch.update(doc(db, col, x.id), stamp({ category: newName })));
         await commit(batch.commit());
     }
     ops.forEach(([, x]) => { x.category = newName; });
@@ -1877,7 +1900,7 @@ async function commitWalletChange(before) {
     const loading = document.getElementById('global-loading');
     loading.style.display = 'flex';
     try {
-        await commit(setDoc(doc(db, "budgets", "config-wallets"), snapshotWalletConfig()));
+        await commit(setDoc(doc(db, "budgets", "config-wallets"), stamp(snapshotWalletConfig())));
     } catch (error) {
         applyWalletConfig(before); // บันทึกไม่สำเร็จ: ย้อนกลับ
         alert('บันทึกกระเป๋าเงินไม่สำเร็จ: ' + error.message);
