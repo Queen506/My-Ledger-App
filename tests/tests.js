@@ -195,6 +195,21 @@ async function run() {
   switchTab('subs');
   check('B2 edited payment still counted', status('ค่ารถ') === '✅ วันนี้บันทึกแล้ว 2 ครั้ง (฿35)', status('ค่ารถ'));
 
+  // offline: write is queued locally (promise hangs) but the form must not wait for it
+  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+  window.__hangWrites = true;
+  set('filter-year', '2026'); set('filter-month', '0');
+  const expBefore = num('dash-expense');
+  switchTab('record');
+  set('type', 'expense'); $('category').value = 'Groceries';
+  $('amount').value = '7'; $('date').value = '2026-01-31'; $('description').value = 'offline';
+  const done = await Promise.race([addTransaction({ preventDefault() {} }).then(() => true), sleep(1000).then(() => false)]);
+  check('offline add does not hang', done, done);
+  check('offline add queued locally', Object.values(__db.transactions).some(t => t.description === 'offline'), null);
+  check('offline add counted on dashboard', num('dash-expense') === expBefore + 7, [expBefore, num('dash-expense')]);
+  window.__hangWrites = false;
+  delete navigator.onLine;
+
   check('no JS errors', __errors.length === 0, __errors);
 
   // B4 export: capture downloads instead of saving files

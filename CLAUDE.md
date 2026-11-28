@@ -37,6 +37,7 @@ A personal income/expense ledger web app (UI text and code comments are in Thai)
 - **Dashboard mode** (`dashMode`, saved in localStorage): `month` means the calendar month. `cycle` means the budget doc's `startDate`–`endDate` range, and it falls back to `month` when that range isn't set.
 - **Wallets**: `WALLET_LABELS` holds the defaults; the user's list is in `budgets/config-wallets` (`{list: [{key, label}], removed: {key: label}}`) and is applied by mutating `WALLET_LABELS` in place. Keys never change (transactions reference them); only labels are renamed. Always display names via `walletLabel(key)` so deleted wallets still show their name. All wallet `<select>`s are built by `refreshWalletSelects()`. A transaction with no wallet is legacy data and means `Kplus`.
 - **Dates**: read a transaction's date only via `txDay(t)` (`'YYYY-MM-DD'`, local) or `txDate(t)` (local `Date`), never `new Date(t.date)` / `t.date.substring()`. Legacy migrated rows may be ISO strings with a time (`...T17:00:00.000Z`).
+- **Offline**: Firestore uses `persistentLocalCache`, and `public/sw.js` caches the app shell + CDN (network-first). Every Firestore write must go through `commit(p)`, and adds through `addDocLocal(col, data)` (client-side id): offline write promises never resolve, so the UI must not await them.
 - **Bill payments** carry `subId`; `subPaidInPeriod` falls back to matching the description `บิลประจำ: <title>` for older records.
 
 ## Testing

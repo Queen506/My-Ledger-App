@@ -29,12 +29,16 @@ const store = window.__db = {
 };
 let seq = 0;
 const clone = o => JSON.parse(JSON.stringify(o));
-export const getFirestore = () => ({});
+export const initializeFirestore = () => ({});
+export const persistentLocalCache = () => ({});
+export const persistentMultipleTabManager = () => ({});
 export const collection = (db, name) => ({ name });
-export const doc = (db, name, id) => ({ name, id });
+// doc(collectionRef) = new auto id, like the real SDK
+export const doc = (a, name, id) => name === undefined ? { name: a.name, id: 'new' + (++seq) } : { name, id };
 export const getDocs = async c => ({ docs: Object.entries(store[c.name]).map(([id, d]) => ({ id, data: () => clone(d) })) });
 export const addDoc = async (c, d) => { const id = 'new' + (++seq); store[c.name][id] = clone(d); return { id }; };
-export const setDoc = async (r, d) => { store[r.name][r.id] = clone(d); };
+// window.__hangWrites: like the real SDK offline, the write lands locally but the promise never resolves
+export const setDoc = (r, d) => { store[r.name][r.id] = clone(d); return window.__hangWrites ? new Promise(() => {}) : Promise.resolve(); };
 export const updateDoc = async (r, d) => { Object.assign(store[r.name][r.id], clone(d)); };
 export const deleteDoc = async r => { delete store[r.name][r.id]; };
 export const writeBatch = () => { const ops = []; return { update: (r, d) => ops.push([r, d]), commit: async () => ops.forEach(([r, d]) => updateDoc(r, d)) }; };

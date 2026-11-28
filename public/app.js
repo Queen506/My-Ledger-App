@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, setDoc, writeBatch } 
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, updateDoc, deleteDoc, doc, setDoc, writeBatch } 
 from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 
@@ -15,7 +15,22 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
+// เก็บข้อมูลไว้ในเครื่อง (IndexedDB): เปิดออฟไลน์ได้ และเขียนออฟไลน์จะเข้าคิวแล้วซิงก์เองเมื่อออนไลน์
+const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+navigator.serviceWorker?.register('/sw.js').catch(() => {});
+
+// ออฟไลน์: promise ของการเขียนจะค้างจนกว่าจะต่อเน็ตได้ (แต่ข้อมูลเข้าคิวในเครื่องแล้ว) จึงไม่รอ
+// shortcut: navigator.onLine เป็น true ตอนต่อ wifi ที่ไม่มีเน็ต → ปุ่มจะค้าง "..." จนเน็ตกลับ, ถ้าเจอบ่อยค่อยเปลี่ยนเป็น timeout
+function commit(p) {
+    if (navigator.onLine) return p;
+    p.catch(e => alert('ซิงก์ข้อมูลไม่สำเร็จ: ' + e.message));
+}
+// สร้าง id ฝั่งเครื่องก่อน (addDoc ต้องรอ server ถึงจะได้ id)
+async function addDocLocal(col, data) {
+    const ref = doc(collection(db, col));
+    await commit(setDoc(ref, data));
+    return ref;
+}
 const auth = getAuth(app);
 
 // --- 2. DATA ---
@@ -147,11 +162,11 @@ window.addTransaction = async function(e) {
 
     try {
         if (editId) {
-            await updateDoc(doc(db, "transactions", editId), formData);
+            await commit(updateDoc(doc(db, "transactions", editId), formData));
             const index = allTransactions.findIndex(t => t.id === editId);
             if(index > -1) allTransactions[index] = { ...allTransactions[index], ...formData }; // คง subId เดิมไว้
         } else {
-            const docRef = await addDoc(collection(db, "transactions"), formData);
+            const docRef = await addDocLocal("transactions", formData);
             allTransactions.push({ id: docRef.id, ...formData });
         }
 
@@ -171,7 +186,7 @@ window.deleteItem = async function(id) {
     if(confirm('ยืนยันการลบรายการนี้?')) {
         document.getElementById('global-loading').style.display = 'flex';
         try {
-            await deleteDoc(doc(db, "transactions", id));
+            await commit(deleteDoc(doc(db, "transactions", id)));
             allTransactions = allTransactions.filter(t => t.id !== id);
             document.getElementById('global-loading').style.display = 'none';
             updateDashboardUI();
@@ -219,7 +234,7 @@ window.editWalletBalance = async function(walletName) {
     };
 
     try {
-        const docRef = await addDoc(collection(db, "transactions"), formData);
+        const docRef = await addDocLocal("transactions", formData);
         allTransactions.push({ id: docRef.id, ...formData });
         document.getElementById('global-loading').style.display = 'none';
         updateDashboardUI();
@@ -255,7 +270,7 @@ window.saveBudgetSettings = async function(e) {
     if (startDate && endDate) { formData.startDate = startDate; formData.endDate = endDate; }
 
     try {
-        await setDoc(doc(db, "budgets", key), formData);
+        await commit(setDoc(doc(db, "budgets", key), formData));
         allBudgets[key] = formData;
         btn.textContent = 'บันทึกงบของเดือนนี้'; 
         btn.disabled = false;
@@ -360,11 +375,11 @@ const formData = {
 
     try {
         if(editId) {
-            await updateDoc(doc(db, "subscriptions", editId), formData);
+            await commit(updateDoc(doc(db, "subscriptions", editId), formData));
             const index = allSubscriptions.findIndex(s => s.id === editId);
             if(index > -1) allSubscriptions[index] = { id: editId, ...formData };
         } else {
-            const docRef = await addDoc(collection(db, "subscriptions"), formData);
+            const docRef = await addDocLocal("subscriptions", formData);
             allSubscriptions.push({ id: docRef.id, ...formData });
         }
         btn.textContent = originalText; 
@@ -382,7 +397,7 @@ window.deleteSubscription = async function(id) {
     if(confirm('ยืนยันการลบบิลประจำนี้? (ข้อมูลบัญชีที่เคยบันทึกไปแล้วจะไม่หาย)')) {
         document.getElementById('global-loading').style.display = 'flex';
         try {
-            await deleteDoc(doc(db, "subscriptions", id));
+            await commit(deleteDoc(doc(db, "subscriptions", id)));
             allSubscriptions = allSubscriptions.filter(s => s.id !== id);
             document.getElementById('global-loading').style.display = 'none';
             renderSubscriptions();
@@ -472,7 +487,7 @@ const formData = {
 };
 
         try {
-            const docRef = await addDoc(collection(db, "transactions"), formData);
+            const docRef = await addDocLocal("transactions", formData);
             allTransactions.push({ id: docRef.id, ...formData });
             document.getElementById('global-loading').style.display = 'none';
             updateDashboardUI();
@@ -1603,7 +1618,7 @@ function snapshotCategoryConfig() {
 }
 
 async function saveCategoryConfig() {
-    await setDoc(doc(db, "budgets", "config-categories"), snapshotCategoryConfig());
+    await commit(setDoc(doc(db, "budgets", "config-categories"), snapshotCategoryConfig()));
 }
 
 function escHtml(s) {
@@ -1642,7 +1657,7 @@ async function propagateCategoryRename(type, oldName, newName) {
     for (let i = 0; i < ops.length; i += 400) {
         const batch = writeBatch(db);
         ops.slice(i, i + 400).forEach(([col, x]) => batch.update(doc(db, col, x.id), { category: newName }));
-        await batch.commit();
+        await commit(batch.commit());
     }
     ops.forEach(([, x]) => { x.category = newName; });
 }
@@ -1862,7 +1877,7 @@ async function commitWalletChange(before) {
     const loading = document.getElementById('global-loading');
     loading.style.display = 'flex';
     try {
-        await setDoc(doc(db, "budgets", "config-wallets"), snapshotWalletConfig());
+        await commit(setDoc(doc(db, "budgets", "config-wallets"), snapshotWalletConfig()));
     } catch (error) {
         applyWalletConfig(before); // บันทึกไม่สำเร็จ: ย้อนกลับ
         alert('บันทึกกระเป๋าเงินไม่สำเร็จ: ' + error.message);
