@@ -391,6 +391,8 @@ async function run() {
   check('OV8 options menu opens', $('dash-menu').classList.contains('open') && $('btn-dash-menu').getAttribute('aria-expanded') === 'true', $('dash-menu').className);
   closeDashMenu();
   check('OV8b options menu closes', !$('dash-menu').classList.contains('open'), $('dash-menu').className);
+  const expDs = __yearlyDatasets().find(d => d.label === 'รายจ่าย');
+  check('DK1 yearly expense bars highlight selected month (Jan)', Array.isArray(expDs?.backgroundColor) && expDs.backgroundColor[0] !== expDs.backgroundColor[1] && new Set(expDs.backgroundColor.slice(1)).size === 1, expDs?.backgroundColor);
   check('no JS errors (OV)', __errors.length === 0, __errors);
 
   // TH theme switch (light/dark/system), tokens + chart colors follow

@@ -592,6 +592,9 @@ try { dashMode = localStorage.getItem('dashMode') === 'cycle' ? 'cycle' : 'month
 function css(name) {
     return `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--' + name + '-rgb').trim()})`;
 }
+function cssA(name, a) {
+    return `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--' + name + '-rgb').trim()} / ${a})`;
+}
 function applyChartTheme() {
     if (!window.Chart) return;
     Chart.defaults.color = css('muted');
@@ -1418,6 +1421,7 @@ document.getElementById('mom-table').addEventListener('click', e => {
     renderMonthCompare(parseInt(document.getElementById('filter-year').value), document.getElementById('filter-month').value);
 });
 
+window.__yearlyDatasets = () => charts['yearly']?.data.datasets; // ให้เทสต์อ่านสีกราฟได้
 function renderYearlyChart(data) {
     const ctx = document.getElementById('yearlyChart').getContext('2d');
     if (charts['yearly']) charts['yearly'].destroy();
@@ -1434,25 +1438,53 @@ function renderYearlyChart(data) {
         else if(t.type === 'refund' && !bucketMap.saved.includes(t.category)) exp[m] -= v;
     });
 
+    // เดือนที่เลือกเป็นสีหลัก เดือนอื่นสีจาง / เส้นประ = งบ (จำเป็น + ความสุข) ของเดือนที่ตั้งงบไว้
+    const selM = document.getElementById('filter-month').value;
+    const selIdx = selM === 'all' ? -1 : parseInt(selM);
+    const year = document.getElementById('filter-year').value;
+    const tgt = (part, m) => !part ? 0 : (part.type === 'percent' ? inc[m] * (parseFloat(part.value) || 0) / 100 : (parseFloat(part.value) || 0));
+    const budgetLine = months.map((_, m) => {
+        const b = allBudgets['B-' + year + '-' + m];
+        const v = b ? tgt(b.needs, m) + tgt(b.wants, m) : 0;
+        return v > 0 ? v : null;
+    });
     charts['yearly'] = new Chart(ctx, {
         type: 'bar',
         data: {
-            labels: months,
+            labels: MONTH_SHORT,
             datasets: [
                 {
+                    type: 'line',
                     label: 'รายรับ',
                     data: inc,
-                    backgroundColor: '#86efac',
-                    borderRadius: 4,
-                    barPercentage: 0.6
+                    borderColor: cssA('mint', 0.7),
+                    backgroundColor: cssA('mint', 0.7),
+                    borderWidth: 2,
+                    pointRadius: 2.5,
+                    tension: 0.3,
+                    order: 1
                 },
                 {
                     label: 'รายจ่าย',
                     data: exp,
-                    backgroundColor: '#fca5a5',
+                    backgroundColor: exp.map((_, i) => i === selIdx ? css('mint') : cssA('muted', 0.4)),
                     borderRadius: 4,
-                    barPercentage: 0.6
-                }
+                    barPercentage: 0.6,
+                    order: 2
+                },
+                ...(budgetLine.some(v => v !== null) ? [{
+                    type: 'line',
+                    label: 'งบ',
+                    data: budgetLine,
+                    borderColor: css('sand'),
+                    backgroundColor: css('sand'),
+                    borderDash: [5, 4],
+                    borderWidth: 1.5,
+                    pointRadius: 0,
+                    stepped: 'middle',
+                    spanGaps: false,
+                    order: 0
+                }] : [])
             ]
         },
         options: {
