@@ -160,7 +160,7 @@ async function loadData() {
 window.addTransaction = async function(e) {
     e.preventDefault();
     const btn = document.getElementById('submit-btn');
-    btn.textContent = '⏳ กำลังบันทึก...';
+    btn.textContent = 'กำลังบันทึก...';
     btn.disabled = true;
 
     const form = document.getElementById('transaction-form');
@@ -380,7 +380,7 @@ document.getElementById('sub-form').addEventListener('submit', async function(e)
     e.preventDefault();
     const btn = document.getElementById('sub-submit-btn');
     const originalText = btn.textContent;
-    btn.textContent = '⏳ กำลังบันทึก...';
+    btn.textContent = 'กำลังบันทึก...';
     btn.disabled = true;
 
     const form = document.getElementById('sub-form');
@@ -481,18 +481,18 @@ function renderDueBills() {
         .sort((a, b) => a.days - b.days);
     box.classList.toggle('hidden', !due.length);
     box.innerHTML = !due.length ? '' : `
-        <h3 class="text-xs font-bold text-amber-800 mb-2">⏰ บิลใกล้ครบกำหนด</h3>
+        <h3 class="text-xs font-bold text-sand mb-2">บิลใกล้ครบกำหนด</h3>
         <div class="space-y-2">${due.map(({ sub, days }) => {
-            const when = days < 0 ? `<span class="text-red-500">เลยกำหนด ${-days} วัน</span>`
-                : days === 0 ? '<span class="text-red-500">ครบกำหนดวันนี้</span>'
+            const when = days < 0 ? `<span class="text-rose">เลยกำหนด ${-days} วัน</span>`
+                : days === 0 ? '<span class="text-rose">ครบกำหนดวันนี้</span>'
                 : days === 1 ? 'ครบกำหนดพรุ่งนี้' : `อีก ${days} วัน`;
             return `
-            <div class="bg-white p-2.5 rounded-xl flex items-center justify-between gap-2 shadow-sm" data-due-sub="${escHtml(sub.id)}">
+            <div class="bg-surface p-2.5 rounded-xl flex items-center justify-between gap-2" data-due-sub="${escHtml(sub.id)}">
                 <div class="min-w-0">
-                    <div class="text-sm font-semibold text-slate-800 truncate">${escHtml(sub.title)} <span class="text-slate-500 font-normal">฿${formatMoney(sub.amount)}</span></div>
-                    <div class="text-[10px] font-semibold text-amber-700">${when} (${subDueDate(sub).getDate()} ${MONTH_SHORT[subDueDate(sub).getMonth()]})</div>
+                    <div class="text-sm font-semibold text-ink truncate">${escHtml(sub.title)} <span class="text-muted font-normal">฿${formatMoney(sub.amount)}</span></div>
+                    <div class="text-xs font-semibold text-sand">${when} (${subDueDate(sub).getDate()} ${MONTH_SHORT[subDueDate(sub).getMonth()]})</div>
                 </div>
-                <button type="button" onclick="window.paySubscription('${sub.id}')" class="shrink-0 bg-green-50 hover:bg-green-100 text-green-700 font-bold px-3 py-1.5 rounded-lg text-xs">➕ จ่าย</button>
+                <button type="button" onclick="window.paySubscription('${sub.id}')" class="shrink-0 bg-mint/10 hover:bg-mint/10 text-mint font-bold px-3 py-1.5 rounded-lg text-xs">จ่าย</button>
             </div>`;
         }).join('')}</div>`;
 }
@@ -556,14 +556,14 @@ toggleSubFrequencyFields();
 document.getElementById('sub-day').value = sub.day || '';
 document.getElementById('sub-note').value = sub.note || '';
 
-    document.getElementById('sub-form-title').textContent = '✏️ แก้ไขบิลประจำ';
+    document.getElementById('sub-form-title').textContent = 'แก้ไขบิลประจำ';
     const form = document.getElementById('sub-form');
     form.dataset.editId = id;
 
     const btn = document.getElementById('sub-submit-btn');
     btn.textContent = 'อัปเดตบิลประจำ';
-    btn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
-    btn.classList.add('bg-amber-500', 'hover:bg-amber-600');
+    btn.classList.remove('bg-mint', 'hover:bg-mint');
+    btn.classList.add('bg-sand', 'hover:bg-sand/90');
 
     document.getElementById('sub-cancel-btn').classList.remove('hidden');
     document.getElementById('sub-form-title').scrollIntoView({ behavior: 'smooth' });
@@ -573,11 +573,11 @@ window.resetSubForm = function() {
     document.getElementById('sub-form').reset();
     delete document.getElementById('sub-form').dataset.editId;
     
-    document.getElementById('sub-form-title').textContent = '➕ เพิ่มบิลประจำใหม่';
+    document.getElementById('sub-form-title').textContent = 'เพิ่มบิลประจำใหม่';
     const btn = document.getElementById('sub-submit-btn');
     btn.textContent = 'บันทึกรายการประจำ';
-    btn.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
-    btn.classList.remove('bg-amber-500', 'hover:bg-amber-600');
+    btn.classList.add('bg-mint', 'hover:bg-mint');
+    btn.classList.remove('bg-sand', 'hover:bg-sand/90');
     
     document.getElementById('sub-cancel-btn').classList.add('hidden');
     refreshWalletSelects();
@@ -639,8 +639,8 @@ function updateDashboardUI() {
     const modeWrap = document.getElementById('dash-mode-wrap');
     if (modeWrap) {
         modeWrap.classList.toggle('hidden', selectedMonth === 'all');
-        const activeCls = ['bg-white', 'text-indigo-600', 'shadow-sm'];
-        const idleCls = ['text-slate-500'];
+        const activeCls = ['bg-surface', 'text-ink'];
+        const idleCls = ['text-muted'];
         const bm = document.getElementById('dash-mode-month'), bc = document.getElementById('dash-mode-cycle');
         [[bm, !useCycle], [bc, useCycle]].forEach(([el, on]) => {
             activeCls.forEach(c => el.classList.toggle(c, on));
@@ -672,7 +672,7 @@ function updateDashboardUI() {
     document.getElementById('dash-savings').innerText = formatNumberShort(sav);
     const left = document.getElementById('dash-leftover');
     left.innerText = formatNumberShort(inc - exp - sav);
-    left.className = 'text-sm md:text-xl font-bold ' + (inc - exp - sav < 0 ? 'text-red-500' : 'text-slate-800');
+    left.className = 'text-sm md:text-xl font-bold ' + (inc - exp - sav < 0 ? 'text-rose' : 'text-ink');
 
     const walletBalances = {};
     Object.keys(WALLET_LABELS).forEach(w => { walletBalances[w] = 0; });
@@ -707,15 +707,15 @@ function updateDashboardUI() {
     document.getElementById('wallet-balances').innerHTML = shownWallets.map(walletName => {
         const isCredit = walletName === 'CreditCard';
         const balance = walletBalances[walletName];
-        const displayColor = balance < 0 ? (isCredit ? 'text-amber-600' : 'text-red-500') : 'text-slate-700';
+        const displayColor = balance < 0 ? (isCredit ? 'text-sand' : 'text-rose') : 'text-ink';
         const label = walletLabel(walletName);
         
         return `
-        <div class="bg-white p-2 rounded-xl border border-white/50 flex justify-between items-center shadow-sm">
-            <span class="text-[10px] font-semibold text-slate-500 truncate mr-1">${label}</span>
+        <div class="bg-surface p-2 rounded-xl border border-line flex justify-between items-center">
+            <span class="text-xs font-semibold text-muted truncate mr-1">${label}</span>
             <div class="flex items-center gap-1 shrink-0">
                 <span class="text-xs font-bold ${displayColor}">฿${formatMoney(balance)}</span>
-                <button type="button" onclick="window.editWalletBalance('${walletName}')" class="text-[10px] bg-amber-50 text-amber-600 w-5 h-5 rounded-md hover:bg-amber-100 flex items-center justify-center" title="แก้ไขยอด">✏️</button>
+                <button type="button" onclick="window.editWalletBalance('${walletName}')" class="text-xs bg-sand/10 text-sand w-5 h-5 rounded-md hover:bg-sand/10 flex items-center justify-center" title="แก้ไขยอด" aria-label="แก้ไขยอด"><svg class="ic ic-sm"><use href="#i-edit"/></svg></button>
             </div>
         </div>
         `;
@@ -781,11 +781,11 @@ function updateDashboardUI() {
                  const remain = target - displayActual;
                  if (target <= 0) { leftEl.textContent = ''; }
                  else if (isSavings) {
-                     leftEl.textContent = remain > 0 ? `ขาดอีก ฿${remain.toLocaleString()} ถึงเป้า` : 'ครบเป้าหมายแล้ว 🎉';
-                     leftEl.className = 'text-[10px] mt-1 text-right ' + (remain > 0 ? 'text-slate-500' : 'text-emerald-600 font-bold');
+                     leftEl.textContent = remain > 0 ? `ขาดอีก ฿${remain.toLocaleString()} ถึงเป้า` : 'ครบเป้าหมายแล้ว';
+                     leftEl.className = 'text-xs mt-1 text-right ' + (remain > 0 ? 'text-muted' : 'text-mint font-bold');
                  } else {
                      leftEl.textContent = remain >= 0 ? `คงเหลือ ฿${remain.toLocaleString()}` : `เกินงบ ฿${Math.abs(remain).toLocaleString()}`;
-                     leftEl.className = 'text-[10px] mt-1 text-right font-bold ' + (remain >= 0 ? 'text-emerald-600' : 'text-red-500');
+                     leftEl.className = 'text-xs mt-1 text-right font-bold ' + (remain >= 0 ? 'text-mint' : 'text-rose');
                  }
              }
 
@@ -796,14 +796,14 @@ function updateDashboardUI() {
                  barEl.style.width = `${p}%`;
                  
                  if (isSavings) {
-                     barEl.className = 'h-2 rounded-full transition-all duration-500 ' + (p >= 100 ? 'bg-emerald-500' : 'bg-emerald-300');
+                     barEl.className = 'h-2 rounded-full transition-all duration-500 ' + (p >= 100 ? 'bg-mint' : 'bg-mint');
                  } else {
-                     barEl.className = 'h-2 rounded-full transition-all duration-500 ' + (p >= 90 ? 'bg-red-500' : (p >= 75 ? 'bg-amber-400' : 'bg-blue-400'));
+                     barEl.className = 'h-2 rounded-full transition-all duration-500 ' + (p >= 90 ? 'bg-rose' : (p >= 75 ? 'bg-sand' : 'bg-sky'));
                  }
              } else {
                  textEl.innerText = `${isSavings ? 'ออมแล้ว' : 'ใช้ไป'} ฿${displayActual.toLocaleString()} / ยังไม่ตั้งเป้า`;
                  barEl.style.width = '0%';
-                 barEl.className = 'bg-slate-300 h-2 rounded-full transition-all';
+                 barEl.className = 'bg-raise h-2 rounded-full transition-all';
              }
              return target;
          };
@@ -819,10 +819,10 @@ function updateDashboardUI() {
          const daysEl = document.getElementById('budget-remain-days');
          if (totalTarget > 0) {
              remainEl.textContent = (totalRemain < 0 ? '-' : '') + '฿' + Math.abs(totalRemain).toLocaleString(undefined, {maximumFractionDigits: 2});
-             remainEl.className = 'text-sm font-bold ' + (totalRemain >= 0 ? 'text-emerald-600' : 'text-red-500');
+             remainEl.className = 'text-sm font-bold ' + (totalRemain >= 0 ? 'text-mint' : 'text-rose');
          } else {
              remainEl.textContent = '-';
-             remainEl.className = 'text-sm font-bold text-slate-400';
+             remainEl.className = 'text-sm font-bold text-muted';
          }
          let daysText = '';
          let rEnd = null;
@@ -910,15 +910,15 @@ function renderGoals() {
         const pct = saved > 0 ? Math.min(100, Math.max(0, spent / saved * 100)) : 0;
         const over = remain < 0;
         return `
-        <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+        <div class="p-3 bg-bg rounded-xl border border-line">
             <div class="flex justify-between items-center mb-1">
-                <span class="text-xs font-bold text-slate-700 truncate pr-2">🎯 ${escHtml(name)}</span>
-                <span class="text-xs font-bold shrink-0 ${over ? 'text-red-500' : 'text-emerald-600'}">${over ? 'ใช้เกิน ฿' + formatMoney(Math.abs(remain)) : 'คงเหลือ ฿' + formatMoney(remain)}</span>
+                <span class="text-xs font-bold text-ink truncate pr-2">${escHtml(name)}</span>
+                <span class="text-xs font-bold shrink-0 ${over ? 'text-rose' : 'text-mint'}">${over ? 'ใช้เกิน ฿' + formatMoney(Math.abs(remain)) : 'คงเหลือ ฿' + formatMoney(remain)}</span>
             </div>
-            <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-                <div class="h-2 rounded-full ${over ? 'bg-red-400' : 'bg-emerald-400'}" style="width: ${over ? 100 : pct}%"></div>
+            <div class="w-full bg-raise rounded-full h-2 overflow-hidden">
+                <div class="h-2 rounded-full ${over ? 'bg-rose' : 'bg-mint'}" style="width: ${over ? 100 : pct}%"></div>
             </div>
-            <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+            <div class="flex justify-between text-xs text-muted mt-1">
                 <span>เก็บแล้ว ฿${formatMoney(saved)}</span>
                 <span>ใช้ไป ฿${formatMoney(spent)}</span>
             </div>
@@ -931,7 +931,7 @@ function renderGoals() {
 function renderTopExpenses(expenseData) {
     const container = document.getElementById('top-expenses');
     if(expenseData.length === 0) {
-        container.innerHTML = '<p class="text-xs text-slate-400 text-center py-2">ไม่มีข้อมูล</p>';
+        container.innerHTML = '<p class="text-xs text-muted text-center py-2">ไม่มีข้อมูล</p>';
         return;
     }
 
@@ -941,12 +941,11 @@ function renderTopExpenses(expenseData) {
     });
 
     const sortedCats = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
-    const medals = ['🥇', '🥈', '🥉'];
-
+    
     container.innerHTML = sortedCats.map((item, index) => `
         <div class="flex justify-between items-center text-xs">
-            <span class="text-slate-600 truncate mr-2">${medals[index] || (index + 1) + '.'} ${escHtml(item[0])}</span>
-            <span class="text-red-500 font-bold shrink-0">-฿${formatMoney(item[1])}</span>
+            <span class="text-muted truncate mr-2">${index + 1}. ${escHtml(item[0])}</span>
+            <span class="text-rose font-bold shrink-0">-฿${formatMoney(item[1])}</span>
         </div>
     `).join('');
 }
@@ -956,20 +955,20 @@ function renderRecentList(data) {
     const sorted = [...data].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
     
     if (sorted.length === 0) {
-        container.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">ยังไม่มีรายการ</p>';
+        container.innerHTML = '<p class="text-xs text-muted text-center py-4">ยังไม่มีรายการ</p>';
         return;
     }
 
     container.innerHTML = sorted.map(t => {
-        let amountColor = 'text-red-500', sign = '-';
+        let amountColor = 'text-rose', sign = '-';
         let amountText = formatMoney(t.amount);
-        if (t.type === 'income') { amountColor = 'text-green-600'; sign = '+'; }
-        else if (t.type === 'savings') { amountColor = 'text-blue-600'; sign = ''; }
-        else if (t.type === 'refund') { amountColor = 'text-emerald-500'; sign = '+'; } 
-        else if (t.type === 'transfer') { amountColor = 'text-slate-500'; sign = ''; }
+        if (t.type === 'income') { amountColor = 'text-mint'; sign = '+'; }
+        else if (t.type === 'savings') { amountColor = 'text-sky'; sign = ''; }
+        else if (t.type === 'refund') { amountColor = 'text-mint'; sign = '+'; } 
+        else if (t.type === 'transfer') { amountColor = 'text-muted'; sign = ''; }
         else if (t.type === 'adjust') {
             const v = parseFloat(t.amount);
-            amountColor = v >= 0 ? 'text-green-600' : 'text-red-500';
+            amountColor = v >= 0 ? 'text-mint' : 'text-rose';
             sign = v >= 0 ? '+' : '-';
             amountText = formatMoney(Math.abs(v));
         }
@@ -978,10 +977,10 @@ function renderRecentList(data) {
         const dateStr = `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth()+1).toString().padStart(2, '0')}/${d.getFullYear()}`;
 
         return `
-        <div class="flex items-center justify-between py-2 border-b border-slate-50 last:border-0">
+        <div class="flex items-center justify-between py-2 border-b border-line last:border-0">
             <div class="flex flex-col overflow-hidden">
-                <span class="text-xs font-bold text-slate-700 truncate">${escHtml(t.category)}</span>
-                <span class="text-[10px] text-slate-400 truncate">${dateStr} • ${escHtml(t.description || '-')}</span>
+                <span class="text-xs font-bold text-ink truncate">${escHtml(t.category)}</span>
+                <span class="text-xs text-muted truncate">${dateStr} • ${escHtml(t.description || '-')}</span>
             </div>
             <span class="text-xs font-bold ${amountColor} shrink-0 pl-2">${sign}฿${amountText}</span>
         </div>
@@ -1089,20 +1088,20 @@ function renderFullList(data) {
     const sorted = [...data].sort((a, b) => new Date(b.date) - new Date(a.date));
     
     if (sorted.length === 0) {
-        container.innerHTML = '<div class="text-center text-slate-400 py-10 text-sm">ไม่พบรายการที่ตรงกับเงื่อนไข</div>';
+        container.innerHTML = '<div class="text-center text-muted py-10 text-sm">ไม่พบรายการที่ตรงกับเงื่อนไข</div>';
         return;
     }
 
     container.innerHTML = sorted.map(t => {
-        let amountColor = 'text-red-500', sign = '-฿';
+        let amountColor = 'text-rose', sign = '-฿';
         let amountText = formatMoney(t.amount);
-        if (t.type === 'income') { amountColor = 'text-green-600'; sign = '+฿'; }
-        else if (t.type === 'savings') { amountColor = 'text-slate-800'; sign = 'ออม ฿'; }
-        else if (t.type === 'refund') { amountColor = 'text-emerald-500'; sign = 'คืนเงิน ฿'; } 
-        else if (t.type === 'transfer') { amountColor = 'text-slate-500'; sign = 'โอน ฿'; }
+        if (t.type === 'income') { amountColor = 'text-mint'; sign = '+฿'; }
+        else if (t.type === 'savings') { amountColor = 'text-ink'; sign = 'ออม ฿'; }
+        else if (t.type === 'refund') { amountColor = 'text-mint'; sign = 'คืนเงิน ฿'; } 
+        else if (t.type === 'transfer') { amountColor = 'text-muted'; sign = 'โอน ฿'; }
         else if (t.type === 'adjust') {
             const v = parseFloat(t.amount);
-            amountColor = v >= 0 ? 'text-green-600' : 'text-red-500';
+            amountColor = v >= 0 ? 'text-mint' : 'text-rose';
             sign = v >= 0 ? 'ปรับยอด +฿' : 'ปรับยอด -฿';
             amountText = formatMoney(Math.abs(v));
         }
@@ -1118,24 +1117,24 @@ function renderFullList(data) {
         }
 
         const editBtn = t.type === 'adjust' ? '' :
-            `<button type="button" onclick="window.editItem('${t.id}')" class="text-[10px] bg-amber-50 text-amber-600 px-3 py-1 rounded-md hover:bg-amber-100 transition-colors cursor-pointer pointer-events-auto">แก้ไข</button>`;
+            `<button type="button" onclick="window.editItem('${t.id}')" class="text-xs bg-sand/10 text-sand px-3 py-1 rounded-md hover:bg-sand/10 transition-colors cursor-pointer pointer-events-auto">แก้ไข</button>`;
 
         return `
-        <div class="p-3 bg-white hover:bg-slate-50 transition-colors relative group border-b border-slate-50">
+        <div class="p-3 bg-surface hover:bg-bg transition-colors relative group border-b border-line">
             <div class="flex justify-between items-start mb-1">
-                <div class="font-bold text-slate-800 text-sm truncate pr-2">${escHtml(t.category)}</div>
+                <div class="font-bold text-ink text-sm truncate pr-2">${escHtml(t.category)}</div>
                 <div class="font-bold ${amountColor} text-sm shrink-0">${sign}${amountText}</div>
             </div>
             
             <div class="flex justify-between items-center w-full"> 
-                <div class="text-[10px] text-slate-400 flex-1 min-w-0 pr-2"> 
+                <div class="text-xs text-muted flex-1 min-w-0 pr-2"> 
                     ${dateStr} ${walletInfo ? '• ' + walletInfo : ''} <br>
-                    <span class="text-slate-500 truncate block">${escHtml(t.description)}</span>
+                    <span class="text-muted truncate block">${escHtml(t.description)}</span>
                 </div>
                 
                 <div class="flex gap-2 shrink-0"> 
                     ${editBtn}
-                    <button type="button" onclick="window.deleteItem('${t.id}')" class="text-[10px] bg-red-50 text-red-500 px-3 py-1 rounded-md hover:bg-red-100 transition-colors cursor-pointer pointer-events-auto">ลบ</button>
+                    <button type="button" onclick="window.deleteItem('${t.id}')" class="text-xs bg-rose/10 text-rose px-3 py-1 rounded-md hover:bg-rose/10 transition-colors cursor-pointer pointer-events-auto">ลบ</button>
                 </div>
             </div>
         </div>
@@ -1178,7 +1177,7 @@ function renderLeftoverTable(yearData, year) {
     const byMonth = Array.from({ length: 12 }, () => []);
     yearData.forEach(t => byMonth[txDate(t).getMonth()].push(t));
     const now = new Date();
-    const color = v => v < 0 ? 'text-red-500' : 'text-slate-800';
+    const color = v => v < 0 ? 'text-rose' : 'text-ink';
     let running = 0;
     const rows = byMonth.map((list, m) => {
         if (!list.length) return '';
@@ -1186,19 +1185,19 @@ function renderLeftoverTable(yearData, year) {
         const left = inc - exp - sav;
         running += left;
         const isNow = year === now.getFullYear() && m === now.getMonth();
-        return `<tr class="border-b border-slate-50 ${isNow ? 'bg-indigo-50/60' : ''}" data-leftover-month="${m}">
-            <td class="py-1.5 pl-1">${MONTH_SHORT[m]}${isNow ? ' <span class="text-[9px] text-indigo-500">(เดือนนี้)</span>' : ''}</td>
-            <td class="py-1.5 text-right text-slate-500 hidden sm:table-cell">${formatMoney(inc)}</td>
-            <td class="py-1.5 text-right text-slate-500 hidden sm:table-cell">${formatMoney(exp)}</td>
-            <td class="py-1.5 text-right text-slate-500 hidden sm:table-cell">${formatMoney(sav)}</td>
+        return `<tr class="border-b border-line ${isNow ? 'bg-mint/10' : ''}" data-leftover-month="${m}">
+            <td class="py-1.5 pl-1">${MONTH_SHORT[m]}${isNow ? ' <span class="text-[9px] text-mint">(เดือนนี้)</span>' : ''}</td>
+            <td class="py-1.5 text-right text-muted hidden sm:table-cell">${formatMoney(inc)}</td>
+            <td class="py-1.5 text-right text-muted hidden sm:table-cell">${formatMoney(exp)}</td>
+            <td class="py-1.5 text-right text-muted hidden sm:table-cell">${formatMoney(sav)}</td>
             <td class="py-1.5 text-right font-semibold ${color(left)}">${formatMoney(left)}</td>
-            <td class="py-1.5 pr-1 text-right text-slate-500 ${running < 0 ? 'text-red-400' : ''}">${formatMoney(running)}</td>
+            <td class="py-1.5 pr-1 text-right text-muted ${running < 0 ? 'text-rose' : ''}">${formatMoney(running)}</td>
         </tr>`;
     }).join('');
     document.getElementById('leftover-table').innerHTML = !rows
-        ? '<div class="text-center text-slate-400 text-xs py-4">ยังไม่มีรายการในปีนี้</div>'
+        ? '<div class="text-center text-muted text-xs py-4">ยังไม่มีรายการในปีนี้</div>'
         : `<table class="w-full text-xs">
-            <thead><tr class="text-[10px] text-slate-400 border-b border-slate-100">
+            <thead><tr class="text-xs text-muted border-b border-line">
                 <th class="text-left font-medium pb-1.5 pl-1">เดือน</th>
                 <th class="text-right font-medium pb-1.5 hidden sm:table-cell">รายรับ</th>
                 <th class="text-right font-medium pb-1.5 hidden sm:table-cell">รายจ่าย</th>
@@ -1248,17 +1247,17 @@ function renderMonthCompare(year, monthStr) {
     // upGood: ค่าที่เพิ่มขึ้นแล้วดี (รายรับ เงินออม เงินเหลือ) / รายจ่ายเพิ่มขึ้น = ไม่ดี
     const change = (now, before, upGood) => {
         const d = now - before;
-        if (Math.abs(d) < 0.005) return '<span class="text-slate-400">เท่าเดิม</span>';
+        if (Math.abs(d) < 0.005) return '<span class="text-muted">เท่าเดิม</span>';
         const good = (d > 0) === upGood;
         const p = pct(now, before);
-        return `<span class="${good ? 'text-emerald-600' : 'text-red-500'}">${d > 0 ? '▲' : '▼'} ${formatMoney(Math.abs(d))}${p === null ? '' : ` (${Math.abs(p).toFixed(0)}%)`}</span>`;
+        return `<span class="${good ? 'text-mint' : 'text-rose'}">${d > 0 ? '+' : '−'}${formatMoney(Math.abs(d))}${p === null ? '' : ` (${Math.abs(p).toFixed(0)}%)`}</span>`;
     };
     const tile = (label, now, before, upGood, key) => `
-        <div class="bg-slate-50 p-2.5 rounded-xl" data-mom-tile="${key}">
-            <div class="text-[10px] text-slate-500">${label}</div>
-            <div class="text-sm font-bold text-slate-800">฿${formatMoney(now)}</div>
-            <div class="text-[10px] font-semibold">${change(now, before, upGood)}</div>
-            <div class="text-[9px] text-slate-400">เดือนก่อน ฿${formatMoney(before)}</div>
+        <div class="bg-bg p-2.5 rounded-xl" data-mom-tile="${key}">
+            <div class="text-xs text-muted">${label}</div>
+            <div class="text-sm font-bold text-ink">฿${formatMoney(now)}</div>
+            <div class="text-xs font-semibold">${change(now, before, upGood)}</div>
+            <div class="text-[9px] text-muted">เดือนก่อน ฿${formatMoney(before)}</div>
         </div>`;
     document.getElementById('mom-summary').innerHTML =
         tile('รายรับ', a.inc, b.inc, true, 'inc') +
@@ -1273,10 +1272,10 @@ function renderMonthCompare(year, monthStr) {
         .sort((x, y) => Math.abs(y.now - y.before) - Math.abs(x.now - x.before));
     const table = document.getElementById('mom-table');
     if (!rows.length) {
-        table.innerHTML = '<div class="text-center text-slate-400 text-xs py-4">ยังไม่มีรายจ่ายในสองเดือนนี้</div>';
+        table.innerHTML = '<div class="text-center text-muted text-xs py-4">ยังไม่มีรายจ่ายในสองเดือนนี้</div>';
     } else {
         table.innerHTML = `<table class="w-full text-xs">
-            <thead><tr class="text-[10px] text-slate-400 border-b border-slate-100">
+            <thead><tr class="text-xs text-muted border-b border-line">
                 <th class="text-left font-medium pb-1.5 pl-1">หมวด</th>
                 <th class="text-right font-medium pb-1.5">เดือนก่อน</th>
                 <th class="text-right font-medium pb-1.5">เดือนนี้</th>
@@ -1284,12 +1283,12 @@ function renderMonthCompare(year, monthStr) {
             </tr></thead>
             <tbody>${rows.map(r => {
                 const isNew = r.before <= 0.005 && r.now > 0;
-                const ch = isNew ? '<span class="text-red-500">ใหม่</span>' : change(r.now, r.before, false);
-                return `<tr class="border-b border-slate-50 cursor-pointer hover:bg-slate-50 ${r.c === momTrendCat ? 'bg-indigo-50/60' : ''}" data-mom-cat="${escHtml(r.c)}">
+                const ch = isNew ? '<span class="text-rose">ใหม่</span>' : change(r.now, r.before, false);
+                return `<tr class="border-b border-line cursor-pointer hover:bg-bg ${r.c === momTrendCat ? 'bg-mint/10' : ''}" data-mom-cat="${escHtml(r.c)}">
                     <td class="py-1.5 pl-1 truncate max-w-[110px]">${escHtml(r.c)}</td>
-                    <td class="py-1.5 text-right text-slate-500">${formatMoney(r.before)}</td>
-                    <td class="py-1.5 text-right font-semibold text-slate-800">${formatMoney(r.now)}</td>
-                    <td class="py-1.5 pr-1 text-right text-[10px] font-semibold whitespace-nowrap">${ch}</td>
+                    <td class="py-1.5 text-right text-muted">${formatMoney(r.before)}</td>
+                    <td class="py-1.5 text-right font-semibold text-ink">${formatMoney(r.now)}</td>
+                    <td class="py-1.5 pr-1 text-right text-xs font-semibold whitespace-nowrap">${ch}</td>
                 </tr>`;
             }).join('')}</tbody>
         </table>`;
@@ -1312,18 +1311,18 @@ function renderMomTrend(year, m) {
     }
     const avg = values.reduce((s, v) => s + v, 0) / 6;
     document.getElementById('mom-trend-title').innerHTML =
-        `📊 ${escHtml(momTrendCat)} <span class="text-slate-400 font-normal">• เฉลี่ย 6 เดือน ฿${formatMoney(avg)}/เดือน</span>`;
+        `${escHtml(momTrendCat)} <span class="text-muted font-normal">• เฉลี่ย 6 เดือน ฿${formatMoney(avg)}/เดือน</span>`;
     box.dataset.values = values.join(',');
     if (typeof Chart === 'undefined') return;
     charts['momTrend'] = new Chart(document.getElementById('momTrendChart').getContext('2d'), {
         type: 'bar',
-        data: { labels, datasets: [{ label: momTrendCat, data: values, backgroundColor: '#818cf8', hoverBackgroundColor: '#6366f1', borderRadius: 4, barPercentage: 0.5 }] },
+        data: { labels, datasets: [{ label: momTrendCat, data: values, backgroundColor: (bucketMap.wants || []).includes(momTrendCat) ? css('sand') : css('sky'), borderRadius: 4, barPercentage: 0.5 }] },
         options: {
             responsive: true, maintainAspectRatio: false,
             plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ฿' + formatMoney(c.parsed.y) } } },
             scales: {
-                y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10, family: 'Prompt' }, callback: v => v.toLocaleString() } },
-                x: { grid: { display: false }, ticks: { font: { size: 10, family: 'Prompt' } } }
+                y: { beginAtZero: true, grid: { color: css('line') }, ticks: { font: { size: 12 }, callback: v => v.toLocaleString() } },
+                x: { grid: { display: false }, ticks: { font: { size: 12 } } }
             }
         }
     });
@@ -1378,22 +1377,22 @@ function renderYearlyChart(data) {
             scales: {
                 y: { 
                     beginAtZero: true, 
-                    grid: { color: '#f1f5f9' },
+                    grid: { color: css('line') },
                     ticks: {
-                        font: { size: 10, family: 'Prompt' },
+                        font: { size: 12 },
                         callback: function(value) { return value.toLocaleString(); }
                     }
                 },
                 x: { 
                     grid: { display: false },
-                    ticks: { font: { size: 10, family: 'Prompt' } }
+                    ticks: { font: { size: 12 } }
                 }
             },
             plugins: {
                 legend: { 
                     position: 'top', 
                     align: 'end',
-                    labels: { boxWidth: 10, font: { size: 10, family: 'Prompt' } }
+                    labels: { boxWidth: 10, font: { size: 12 } }
                 }
             }
         }
@@ -1449,27 +1448,27 @@ document.getElementById('cal-sum-sav').textContent = formatNumberShort(mSav);
         const info = dayData[day];
         const isToday = today.getFullYear() === year && today.getMonth() === month && today.getDate() === day;
         const dow = new Date(year, month, day).getDay();
-        const numColor = dow === 0 ? 'text-red-400' : (isToday ? 'text-indigo-600' : 'text-slate-600');
+        const numColor = dow === 0 ? 'text-rose' : (isToday ? 'text-mint' : 'text-muted');
 
         let lines = '';
         if (info) {
             const netAmount = (info.income + info.refund) - (info.expense + info.savings);
             const typesPresent = [info.income, info.expense, info.savings, info.refund].filter(v => v > 0).length;
 
-            if (info.income > 0) lines += `<div class="text-blue-500">${formatMoney(info.income)}</div>`;
-            if (info.expense > 0) lines += `<div class="text-red-400">${formatMoney(info.expense)}</div>`;
-            if (info.savings > 0) lines += `<div class="text-purple-500">${formatMoney(info.savings)}</div>`;
-            if (info.refund > 0) lines += `<div class="text-emerald-500">${formatMoney(info.refund)}</div>`;
+            if (info.income > 0) lines += `<div class="text-mint">${formatMoney(info.income)}</div>`;
+            if (info.expense > 0) lines += `<div class="text-rose">${formatMoney(info.expense)}</div>`;
+            if (info.savings > 0) lines += `<div class="text-sky">${formatMoney(info.savings)}</div>`;
+            if (info.refund > 0) lines += `<div class="text-mint">${formatMoney(info.refund)}</div>`;
 
             if (typesPresent > 1) {
                 const sign = netAmount < 0 ? '-' : '+';
-                lines += `<div class="text-slate-800 font-bold border-t border-slate-100 mt-0.5 pt-0.5">${sign}${formatMoney(Math.abs(netAmount))}</div>`;
+                lines += `<div class="text-ink font-bold border-t border-line mt-0.5 pt-0.5">${sign}${formatMoney(Math.abs(netAmount))}</div>`;
             }
         }
 
         html += `
-        <div onclick="window.openDayDetail(${year}, ${month}, ${day})" class="h-[72px] p-1 rounded-lg cursor-pointer hover:bg-slate-50 ${isToday ? 'ring-2 ring-indigo-300' : ''} flex flex-col">
-            <div class="text-[11px] font-bold ${numColor} px-0.5">${day}</div>
+        <div onclick="window.openDayDetail(${year}, ${month}, ${day})" class="h-[72px] p-1 rounded-lg cursor-pointer hover:bg-bg ${isToday ? 'ring-2 ring-mint' : ''} flex flex-col">
+            <div class="text-xs font-bold ${numColor} px-0.5">${day}</div>
             <div class="flex-1 flex flex-col justify-end items-end text-[9px] leading-tight font-semibold px-0.5">
                 ${lines}
             </div>
@@ -1491,18 +1490,18 @@ window.openDayDetail = function(year, month, day) {
     title.textContent = `รายการวันที่ ${day}/${month + 1}/${year} (${dayTransactions.length} รายการ)`;
 
     if (dayTransactions.length === 0) {
-        list.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">ไม่มีรายการในวันนี้</p>';
+        list.innerHTML = '<p class="text-xs text-muted text-center py-4">ไม่มีรายการในวันนี้</p>';
     } else {
         list.innerHTML = dayTransactions.map(t => {
-            let amountColor = 'text-red-500', sign = '-฿';
+            let amountColor = 'text-rose', sign = '-฿';
             let amountText = formatMoney(t.amount);
-            if (t.type === 'income') { amountColor = 'text-green-600'; sign = '+฿'; }
-            else if (t.type === 'savings') { amountColor = 'text-purple-600'; sign = 'ออม ฿'; }
-            else if (t.type === 'refund') { amountColor = 'text-emerald-500'; sign = 'คืนเงิน ฿'; }
-            else if (t.type === 'transfer') { amountColor = 'text-slate-500'; sign = 'โอน ฿'; }
+            if (t.type === 'income') { amountColor = 'text-mint'; sign = '+฿'; }
+            else if (t.type === 'savings') { amountColor = 'text-sky'; sign = 'ออม ฿'; }
+            else if (t.type === 'refund') { amountColor = 'text-mint'; sign = 'คืนเงิน ฿'; }
+            else if (t.type === 'transfer') { amountColor = 'text-muted'; sign = 'โอน ฿'; }
             else if (t.type === 'adjust') {
                 const v = parseFloat(t.amount);
-                amountColor = v >= 0 ? 'text-green-600' : 'text-red-500';
+                amountColor = v >= 0 ? 'text-mint' : 'text-rose';
                 sign = v >= 0 ? 'ปรับยอด +฿' : 'ปรับยอด -฿';
                 amountText = formatMoney(Math.abs(v));
             }
@@ -1513,13 +1512,13 @@ window.openDayDetail = function(year, month, day) {
             }
 
             const editBtn = t.type === 'adjust' ? '' :
-                `<button type="button" onclick="window.editItem('${t.id}')" class="text-[10px] bg-amber-50 text-amber-600 px-2 py-1 rounded-md hover:bg-amber-100">แก้ไข</button>`;
+                `<button type="button" onclick="window.editItem('${t.id}')" class="text-xs bg-sand/10 text-sand px-2 py-1 rounded-md hover:bg-sand/10">แก้ไข</button>`;
 
             return `
-            <div class="flex justify-between items-center py-2 border-b border-slate-50 last:border-0">
+            <div class="flex justify-between items-center py-2 border-b border-line last:border-0">
                 <div class="flex flex-col overflow-hidden">
-                    <span class="text-xs font-bold text-slate-700 truncate">${escHtml(t.category)}</span>
-                    <span class="text-[10px] text-slate-400 truncate">${escHtml(walletInfo)} ${t.description ? '• ' + escHtml(t.description) : ''}</span>
+                    <span class="text-xs font-bold text-ink truncate">${escHtml(t.category)}</span>
+                    <span class="text-xs text-muted truncate">${escHtml(walletInfo)} ${t.description ? '• ' + escHtml(t.description) : ''}</span>
                 </div>
                 <div class="flex items-center gap-2 shrink-0 pl-2">
                     <span class="text-xs font-bold ${amountColor}">${sign}${amountText}</span>
@@ -1557,12 +1556,12 @@ window.resetFormState = function() {
     const btn = document.getElementById('submit-btn');
     btn.textContent = 'บันทึกข้อมูล';
     btn.disabled = false;
-    btn.classList.add('bg-[#93c5fd]', 'hover:bg-[#60a5fa]', 'text-blue-900');
-    btn.classList.remove('bg-amber-400', 'hover:bg-amber-500', 'text-white');
+    btn.classList.add('bg-mint', 'hover:bg-mint/90', 'text-sky');
+    btn.classList.remove('bg-sand', 'hover:bg-sand', 'text-on-mint');
     
     document.getElementById('cancel-btn').classList.add('hidden');
     document.getElementById('record-title').textContent = 'บันทึกรายการ';
-    document.getElementById('form-subtitle').innerHTML = '✍️ บันทึกรายการใหม่';
+    document.getElementById('form-subtitle').innerHTML = 'บันทึกรายการใหม่';
 
     // populateCategoryDropdown จะจัดการสลับช่องหมวดหมู่ / กระเป๋าปลายทาง ให้เอง
     populateCategoryDropdown();
@@ -1588,16 +1587,16 @@ window.editItem = function(id) {
         selectWallet('to-wallet', item.toWallet || defaultWallet());
 
         document.getElementById('record-title').textContent = 'แก้ไขรายการ';
-        document.getElementById('form-subtitle').innerHTML = '✏️ แก้ไขข้อมูล';
+        document.getElementById('form-subtitle').innerHTML = 'แก้ไขข้อมูล';
         
         const form = document.getElementById('transaction-form');
         form.dataset.editId = id; 
         
         const btn = document.getElementById('submit-btn');
         btn.textContent = 'บันทึกการแก้ไข';
-        btn.classList.replace('bg-[#93c5fd]', 'bg-amber-400');
-        btn.classList.replace('hover:bg-[#60a5fa]', 'hover:bg-amber-500');
-        btn.classList.replace('text-blue-900', 'text-white');
+        btn.classList.replace('bg-mint', 'bg-sand');
+        btn.classList.replace('hover:bg-mint/90', 'hover:bg-sand');
+        btn.classList.replace('text-sky', 'text-on-mint');
 
         document.getElementById('cancel-btn').classList.remove('hidden');
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1610,46 +1609,45 @@ function renderSubscriptions() {
     renderDueBills();
     const container = document.getElementById('subs-list');
     if(allSubscriptions.length === 0) {
-        container.innerHTML = '<div class="text-center p-6 bg-white rounded-2xl border border-slate-100 text-slate-400 text-sm">ยังไม่มีบิลประจำ<br>เพิ่มบิลใหม่ด้านล่างได้เลยครับ👇</div>';
+        container.innerHTML = '<div class="text-center p-6 bg-surface rounded-2xl border border-line text-muted text-sm">ยังไม่มีบิลประจำ<br>เพิ่มบิลใหม่ได้จากฟอร์มด้านล่าง</div>';
         return;
     }
 
     container.innerHTML = allSubscriptions.map(sub => {
-        let amountColor = 'text-red-500';
-        let icon = '💸';
-        if (sub.type === 'income') { amountColor = 'text-green-600'; icon = '💰'; }
-        else if (sub.type === 'savings') { amountColor = 'text-blue-600'; icon = '🏦'; }
+        let amountColor = 'text-rose';
+        if (sub.type === 'income') { amountColor = 'text-mint'; }
+        else if (sub.type === 'savings') { amountColor = 'text-sky'; }
 
         const paid = subPaidInPeriod(sub);
         const f = sub.frequency || 'monthly';
         let status;
         if (f === 'daily') status = paid.length
-            ? `<span class="text-emerald-600">✅ วันนี้บันทึกแล้ว ${paid.length} ครั้ง (฿${formatMoney(paid.reduce((s, t) => s + parseFloat(t.amount), 0))})</span>`
-            : '<span class="text-slate-400">วันนี้ยังไม่ได้บันทึก</span>';
+            ? `<span class="text-mint">วันนี้บันทึกแล้ว ${paid.length} ครั้ง (฿${formatMoney(paid.reduce((s, t) => s + parseFloat(t.amount), 0))})</span>`
+            : '<span class="text-muted">วันนี้ยังไม่ได้บันทึก</span>';
         else status = paid.length
-            ? `<span class="text-emerald-600">✅ จ่ายแล้ว${f === 'yearly' ? 'ปีนี้' : 'เดือนนี้'} (${txDay(paid[0]).substring(8, 10)}/${txDay(paid[0]).substring(5, 7)})</span>`
-            : `<span class="text-amber-600">⏳ ยังไม่จ่าย${f === 'yearly' ? 'ปีนี้' : 'เดือนนี้'}</span>`;
+            ? `<span class="text-mint">จ่ายแล้ว${f === 'yearly' ? 'ปีนี้' : 'เดือนนี้'} (${txDay(paid[0]).substring(8, 10)}/${txDay(paid[0]).substring(5, 7)})</span>`
+            : `<span class="text-sand">ยังไม่จ่าย${f === 'yearly' ? 'ปีนี้' : 'เดือนนี้'}</span>`;
 
         return `
-        <div class="p-4 bg-white rounded-2xl shadow-sm border border-slate-100">
+        <div class="p-4 bg-surface rounded-2xl border border-line">
             <div class="flex justify-between items-start mb-3">
                 <div>
-                    <div class="font-bold text-slate-800 text-sm">${icon} ${escHtml(sub.title)}</div>
-                    <div class="text-[10px] text-slate-500 mt-0.5">หมวดหมู่: ${escHtml(sub.category)} • ${getSubScheduleText(sub)}</div>
-<div class="text-[10px] text-slate-400">กระเป๋า: ${walletLabel(sub.wallet || 'Kplus')}</div>
-                    ${sub.note ? `<div class="text-[10px] text-slate-500 mt-0.5 break-words" data-sub-note>📝 ${escHtml(sub.note)}</div>` : ''}
-                    <div class="text-[10px] font-semibold mt-0.5" data-sub-status>${status}</div>
+                    <div class="font-bold text-ink text-sm">${escHtml(sub.title)}</div>
+                    <div class="text-xs text-muted mt-0.5">หมวดหมู่: ${escHtml(sub.category)} • ${getSubScheduleText(sub)}</div>
+<div class="text-xs text-muted">กระเป๋า: ${walletLabel(sub.wallet || 'Kplus')}</div>
+                    ${sub.note ? `<div class="text-xs text-muted mt-0.5 break-words" data-sub-note>${escHtml(sub.note)}</div>` : ''}
+                    <div class="text-xs font-semibold mt-0.5" data-sub-status>${status}</div>
                 </div>
                 <div class="font-bold ${amountColor}">฿${formatMoney(sub.amount)}</div>
             </div>
             
             <div class="flex gap-2">
-                <button onclick="window.paySubscription('${sub.id}')" class="flex-1 bg-green-50 hover:bg-green-100 text-green-700 font-bold py-2 rounded-lg text-xs transition-colors flex justify-center items-center gap-1">
-                    ➕ ${(sub.frequency || 'monthly') === 'daily' ? 'บันทึกจ่ายวันนี้' : ((sub.frequency || 'monthly') === 'yearly' ? 'บันทึกจ่ายปีนี้' : 'บันทึกจ่ายเดือนนี้')}
+                <button onclick="window.paySubscription('${sub.id}')" class="flex-1 bg-mint/10 hover:bg-mint/10 text-mint font-bold py-2 rounded-lg text-xs transition-colors flex justify-center items-center gap-1">
+                    ${(sub.frequency || 'monthly') === 'daily' ? 'บันทึกจ่ายวันนี้' : ((sub.frequency || 'monthly') === 'yearly' ? 'บันทึกจ่ายปีนี้' : 'บันทึกจ่ายเดือนนี้')}
                 </button>
                 <div class="flex gap-1 shrink-0">
-                    <button onclick="window.editSubscription('${sub.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-2 rounded-lg text-xs transition-colors">✏️</button>
-                    <button onclick="window.deleteSubscription('${sub.id}')" class="bg-red-50 hover:bg-red-100 text-red-500 px-3 py-2 rounded-lg text-xs transition-colors">🗑️</button>
+                    <button onclick="window.editSubscription('${sub.id}')" class="bg-raise hover:bg-raise text-muted px-3 py-2 rounded-lg text-xs transition-colors" aria-label="แก้ไขบิล"><svg class="ic ic-sm"><use href="#i-edit"/></svg></button>
+                    <button onclick="window.deleteSubscription('${sub.id}')" class="bg-rose/10 hover:bg-rose/10 text-rose px-3 py-2 rounded-lg text-xs transition-colors" aria-label="ลบบิล"><svg class="ic ic-sm"><use href="#i-trash"/></svg></button>
                 </div>
             </div>
         </div>
@@ -1759,7 +1757,7 @@ function renderCategoryManager() {
     const t = catMgrType;
     ['expense', 'income', 'savings'].forEach(k => {
         const b = document.getElementById('cat-tab-' + k);
-        b.className = 'py-1.5 rounded-lg text-xs font-semibold ' + (k === t ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500');
+        b.className = 'py-1.5 rounded-lg text-xs font-semibold ' + (k === t ? 'bg-surface text-mint' : 'text-muted');
     });
     document.getElementById('cat-new-bucket').classList.toggle('hidden', t !== 'expense');
     document.getElementById('cat-hint').textContent = t === 'expense'
@@ -1769,17 +1767,17 @@ function renderCategoryManager() {
     document.getElementById('cat-list').innerHTML = categories[t].map((name, i) => {
         const locked = name === SYSTEM_CAT;
         const bucket = t === 'expense'
-            ? `<select data-action="bucket" data-idx="${i}" class="px-1.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[10px] outline-none">
+            ? `<select data-action="bucket" data-idx="${i}" class="px-1.5 py-1 bg-bg border border-line rounded-lg text-xs outline-none">
                    <option value="needs" ${(bucketMap.wants.includes(name) || bucketMap.saved.includes(name)) ? '' : 'selected'}>จำเป็น</option>
                    <option value="wants" ${bucketMap.wants.includes(name) ? 'selected' : ''}>ความสุข</option>
                    <option value="saved" ${bucketMap.saved.includes(name) ? 'selected' : ''}>ใช้เงินออม</option>
                </select>` : '';
         const actions = locked
-            ? '<span class="text-[10px] text-slate-400">🔒 ระบบ</span>'
-            : `<button type="button" data-action="rename" data-idx="${i}" class="text-[10px] bg-amber-50 text-amber-600 px-2.5 py-1 rounded-md hover:bg-amber-100">แก้ชื่อ</button>
-               <button type="button" data-action="delete" data-idx="${i}" class="text-[10px] bg-red-50 text-red-500 px-2.5 py-1 rounded-md hover:bg-red-100">ลบ</button>`;
+            ? '<span class="text-xs text-muted">ระบบ</span>'
+            : `<button type="button" data-action="rename" data-idx="${i}" class="text-xs bg-sand/10 text-sand px-2.5 py-1 rounded-md hover:bg-sand/10">แก้ชื่อ</button>
+               <button type="button" data-action="delete" data-idx="${i}" class="text-xs bg-rose/10 text-rose px-2.5 py-1 rounded-md hover:bg-rose/10">ลบ</button>`;
         return `<div class="flex items-center justify-between gap-2 py-2">
-            <span class="text-sm text-slate-700 truncate flex-1 min-w-0">${escHtml(name)}</span>
+            <span class="text-sm text-ink truncate flex-1 min-w-0">${escHtml(name)}</span>
             <div class="flex items-center gap-1.5 shrink-0">${bucket}${actions}</div>
         </div>`;
     }).join('');
@@ -1928,15 +1926,15 @@ function refreshWalletSelects() {
 }
 function renderWalletManager() {
     const entries = Object.entries(WALLET_LABELS);
-    const arrow = (dir, key, off) => `<button type="button" data-action="${dir}" data-key="${escHtml(key)}" ${off ? 'disabled' : ''} class="text-[10px] bg-slate-100 text-slate-600 w-6 h-6 rounded-md hover:bg-slate-200 disabled:opacity-30">${dir === 'up' ? '↑' : '↓'}</button>`;
+    const arrow = (dir, key, off) => `<button type="button" data-action="${dir}" data-key="${escHtml(key)}" ${off ? 'disabled' : ''} class="text-xs bg-raise text-muted w-6 h-6 rounded-md hover:bg-raise disabled:opacity-30">${dir === 'up' ? '↑' : '↓'}</button>`;
     document.getElementById('wallet-list').innerHTML = entries.map(([key, label], i) => `
         <div class="flex items-center justify-between gap-2 py-2">
             <div class="flex gap-0.5 shrink-0">${arrow('up', key, i === 0)}${arrow('down', key, i === entries.length - 1)}</div>
-            <span class="text-sm text-slate-700 truncate flex-1 min-w-0">${escHtml(label)}</span>
+            <span class="text-sm text-ink truncate flex-1 min-w-0">${escHtml(label)}</span>
             <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-[10px] text-slate-400">฿${formatMoney(currentWalletBalances[key] || 0)}</span>
-                <button type="button" data-action="rename" data-key="${escHtml(key)}" class="text-[10px] bg-amber-50 text-amber-600 px-2.5 py-1 rounded-md hover:bg-amber-100">แก้ชื่อ</button>
-                <button type="button" data-action="delete" data-key="${escHtml(key)}" class="text-[10px] bg-red-50 text-red-500 px-2.5 py-1 rounded-md hover:bg-red-100">ลบ</button>
+                <span class="text-xs text-muted">฿${formatMoney(currentWalletBalances[key] || 0)}</span>
+                <button type="button" data-action="rename" data-key="${escHtml(key)}" class="text-xs bg-sand/10 text-sand px-2.5 py-1 rounded-md hover:bg-sand/10">แก้ชื่อ</button>
+                <button type="button" data-action="delete" data-key="${escHtml(key)}" class="text-xs bg-rose/10 text-rose px-2.5 py-1 rounded-md hover:bg-rose/10">ลบ</button>
             </div>
         </div>`).join('');
 }
@@ -2049,7 +2047,7 @@ function populateCategoryDropdown(preselectedCategory = null) {
     catSelect.parentElement.classList.toggle('hidden', isTransfer);
     catSelect.required = !isTransfer;
     document.getElementById('to-wallet-group').classList.toggle('hidden', !isTransfer);
-    document.getElementById('wallet-label').textContent = isTransfer ? '⬆️ โอนจากกระเป๋าเงิน' : 'กระเป๋าเงิน / จ่ายจาก';
+    document.getElementById('wallet-label').textContent = isTransfer ? 'โอนจากกระเป๋าเงิน' : 'กระเป๋าเงิน / จ่ายจาก';
 }
 
 function populateSubCategoryDropdown(preselectedCategory = null) {
@@ -2140,7 +2138,7 @@ document.getElementById('btn-login').addEventListener('click', async () => {
     } catch (error) {
         btn.textContent = 'ล็อกอินเข้าใช้งาน';
         btn.disabled = false;
-        err.textContent = '❌ อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+        err.textContent = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
         err.classList.remove('hidden');
     }
 });

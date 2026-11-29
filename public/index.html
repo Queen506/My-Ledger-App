@@ -124,38 +124,38 @@
     <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></symbol>
   </svg>
   <!-- หน้าต่าง Login (จะปิดเมื่อล็อกอินสำเร็จ) -->
-<div id="login-overlay" class="fixed inset-0 bg-slate-50 z-[9999] flex flex-col justify-center items-center p-6 hidden">
-    <div class="bg-white p-8 rounded-3xl shadow-xl w-full max-w-sm border border-slate-100 text-center">
-        <h2 class="text-2xl font-bold text-slate-800 mb-2">เข้าสู่ระบบ</h2>
-        <p class="text-xs text-slate-500 mb-6">ระบบบันทึกรายรับ-รายจ่ายส่วนตัว</p>
+<div id="login-overlay" class="fixed inset-0 bg-bg z-[9999] flex flex-col justify-center items-center p-6 hidden">
+    <div class="bg-surface p-8 rounded-3xl w-full max-w-sm border border-line text-center">
+        <h2 class="text-2xl font-bold text-ink mb-2">เข้าสู่ระบบ</h2>
+        <p class="text-xs text-muted mb-6">ระบบบันทึกรายรับ-รายจ่ายส่วนตัว</p>
         
-        <input type="email" id="login-email" placeholder="อีเมล" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl mb-3 text-sm outline-none focus:ring-2 focus:ring-indigo-400">
-        <input type="password" id="login-password" placeholder="รหัสผ่าน" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl mb-6 text-sm outline-none focus:ring-2 focus:ring-indigo-400">
+        <input type="email" id="login-email" placeholder="อีเมล" class="w-full px-4 py-3 bg-bg border border-line rounded-xl mb-3 text-sm outline-none focus:ring-2 focus:ring-mint">
+        <input type="password" id="login-password" placeholder="รหัสผ่าน" class="w-full px-4 py-3 bg-bg border border-line rounded-xl mb-6 text-sm outline-none focus:ring-2 focus:ring-mint">
         
-        <button id="btn-login" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow-md transition-colors">ล็อกอินเข้าใช้งาน</button>
-        <p id="login-error" class="text-xs text-red-500 mt-4 hidden"></p>
+        <button id="btn-login" class="w-full bg-mint hover:bg-mint text-on-mint font-bold py-3 rounded-xl transition-colors">ล็อกอินเข้าใช้งาน</button>
+        <p id="login-error" class="text-xs text-rose mt-4 hidden"></p>
     </div>
 </div>
 
   <div class="max-w-md mx-auto md:max-w-none md:ml-56 bg-bg min-h-screen relative pb-28 md:pb-8">
     
-    <div id="global-loading" class="absolute inset-0 bg-white/80 z-50 flex flex-col justify-center items-center backdrop-blur-sm">
-        <div class="animate-spin rounded-full h-12 w-12 border-4 border-indigo-200 border-t-indigo-600"></div>
-        <p class="mt-4 text-indigo-800 font-medium">กำลังโหลดข้อมูล...</p>
+    <div id="global-loading" class="absolute inset-0 bg-surface z-50 flex flex-col justify-center items-center backdrop-blur-sm">
+        <div class="animate-spin rounded-full h-12 w-12 border-4 border-mint/30 border-t-mint/30"></div>
+        <p class="mt-4 text-mint font-medium">กำลังโหลดข้อมูล...</p>
     </div>
 
     <!-- ================= TAB 1: ภาพรวม (OVERVIEW) ================= -->
     <div id="tab-overview" class="tab-content p-4 block md:max-w-[1400px] md:mx-auto md:p-8">
-        <h1 class="text-xl md:text-2xl font-bold text-slate-800 text-center md:text-left mb-4">ภาพรวมบัญชี</h1>
+        <h1 class="text-xl md:text-2xl font-bold text-ink text-center md:text-left mb-4">ภาพรวมบัญชี</h1>
         <div class="md:grid md:grid-cols-6 md:gap-4">
         <!-- บิลใกล้ครบกำหนด (JS แสดงเมื่อมี) -->
-        <div id="due-bills" class="hidden bg-amber-50 p-4 rounded-2xl shadow-sm border border-amber-100 mb-6 md:mb-0 md:col-span-6"></div>
-        <div class="bg-indigo-50 p-4 rounded-2xl shadow-sm border border-indigo-100 mb-6 md:mb-0 md:col-span-6">
-    <h3 class="text-xs font-bold text-indigo-800 mb-3 flex justify-between">
-        <span>💼 ยอดเงินคงเหลือ</span>
+        <div id="due-bills" class="hidden bg-sand/10 p-4 rounded-2xl border border-sand/30 mb-6 md:mb-0 md:col-span-6"></div>
+        <div class="bg-mint/10 p-4 rounded-2xl border border-mint/30 mb-6 md:mb-0 md:col-span-6">
+    <h3 class="text-xs font-bold text-mint mb-3 flex justify-between">
+        <span>ยอดเงินคงเหลือ</span>
         <span class="flex items-center gap-2">
-            <span class="text-indigo-500 text-[10px]">*รวมทุกช่วงเวลา</span>
-            <button type="button" id="btn-wallet-mgr" onclick="openWalletManager()" class="text-[10px] text-indigo-600 bg-white px-2 py-0.5 rounded-md border border-indigo-100 hover:bg-indigo-100">⚙️ จัดการกระเป๋า</button>
+            <span class="text-mint text-xs">*รวมทุกช่วงเวลา</span>
+            <button type="button" id="btn-wallet-mgr" onclick="openWalletManager()" class="text-xs text-mint bg-surface px-2 py-0.5 rounded-md border border-mint/30 hover:bg-mint/10">จัดการกระเป๋า</button>
         </span>
     </h3>
     <div id="wallet-balances" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
@@ -164,7 +164,7 @@
 </div>
         
         <div class="flex justify-center md:justify-start gap-2 mb-6 md:mb-0 md:col-span-6">
-            <select id="filter-month" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 shadow-sm outline-none focus:ring-2 focus:ring-indigo-400">
+            <select id="filter-month" class="px-3 py-1.5 bg-surface border border-line rounded-xl text-sm font-medium text-ink outline-none focus:ring-2 focus:ring-mint">
                 <option value="all">ทุกเดือน</option>
                 <option value="0">มกราคม</option>
                 <option value="1">กุมภาพันธ์</option>
@@ -179,188 +179,188 @@
                 <option value="10">พฤศจิกายน</option>
                 <option value="11">ธันวาคม</option>
             </select>
-            <select id="filter-year" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 shadow-sm outline-none focus:ring-2 focus:ring-indigo-400">
+            <select id="filter-year" class="px-3 py-1.5 bg-surface border border-line rounded-xl text-sm font-medium text-ink outline-none focus:ring-2 focus:ring-mint">
             </select>
-            <button onclick="printMonthlyReport()" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 shadow-sm">🖨️ พิมพ์</button>
-            <button id="btn-logout" onclick="logout()" title="ออกจากระบบ" aria-label="ออกจากระบบ" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 shadow-sm">🚪</button>
+            <button onclick="printMonthlyReport()" class="px-3 py-1.5 bg-surface border border-line rounded-xl text-sm font-medium text-ink">พิมพ์</button>
+            <button id="btn-logout" onclick="logout()" title="ออกจากระบบ" aria-label="ออกจากระบบ" class="px-3 py-1.5 bg-surface border border-line rounded-xl text-sm font-medium text-ink"><svg class="ic ic-sm"><use href="#i-logout"/></svg></button>
         </div>
 
         <!-- สลับมุมมอง: เดือนปฏิทิน / รอบงบ (ตัดรอบตามเงินเดือน) -->
         <div id="dash-mode-wrap" class="hidden flex flex-wrap items-center justify-center md:justify-start gap-2 mb-4 md:mb-0 md:col-span-6">
-            <div class="inline-flex bg-slate-200/70 p-1 rounded-xl text-xs font-semibold">
-                <button type="button" id="dash-mode-month" onclick="setDashMode('month')" class="px-3 py-1.5 rounded-lg transition-colors">📅 เดือนปฏิทิน</button>
-                <button type="button" id="dash-mode-cycle" onclick="setDashMode('cycle')" class="px-3 py-1.5 rounded-lg transition-colors">💼 รอบงบ</button>
+            <div class="inline-flex bg-raise p-1 rounded-xl text-xs font-semibold">
+                <button type="button" id="dash-mode-month" onclick="setDashMode('month')" class="px-3 py-1.5 rounded-lg transition-colors">เดือนปฏิทิน</button>
+                <button type="button" id="dash-mode-cycle" onclick="setDashMode('cycle')" class="px-3 py-1.5 rounded-lg transition-colors">รอบงบ</button>
             </div>
-            <span id="dash-mode-label" class="text-[10px] text-slate-500"></span>
+            <span id="dash-mode-label" class="text-xs text-muted"></span>
         </div>
 
         <div class="grid grid-cols-3 md:grid-cols-4 gap-3 md:gap-4 mb-6 md:mb-0 md:col-span-6">
-            <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 text-center flex flex-col justify-center items-center border-b-4 border-b-green-200">
-                <p class="text-[10px] text-slate-500 font-medium mb-1">รายรับรวม</p>
-                <h3 id="dash-income" class="text-sm md:text-xl font-bold text-slate-800">0</h3>
+            <div class="bg-surface p-3 rounded-2xl border border-line text-center flex flex-col justify-center items-center border-b-4 border-b-mint/30">
+                <p class="text-xs text-muted font-medium mb-1">รายรับรวม</p>
+                <h3 id="dash-income" class="text-sm md:text-xl font-bold text-ink">0</h3>
             </div>
-            <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 text-center flex flex-col justify-center items-center border-b-4 border-b-red-200">
-                <p class="text-[10px] text-slate-500 font-medium mb-1">รายจ่ายรวม</p>
-                <h3 id="dash-expense" class="text-sm md:text-xl font-bold text-slate-800">0</h3>
+            <div class="bg-surface p-3 rounded-2xl border border-line text-center flex flex-col justify-center items-center border-b-4 border-b-rose/30">
+                <p class="text-xs text-muted font-medium mb-1">รายจ่ายรวม</p>
+                <h3 id="dash-expense" class="text-sm md:text-xl font-bold text-ink">0</h3>
             </div>
-            <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 text-center flex flex-col justify-center items-center border-b-4 border-b-blue-200">
-                <p class="text-[10px] text-slate-500 font-medium mb-1">เงินออมรวม</p>
-                <h3 id="dash-savings" class="text-sm md:text-xl font-bold text-slate-800">0</h3>
+            <div class="bg-surface p-3 rounded-2xl border border-line text-center flex flex-col justify-center items-center border-b-4 border-b-sky/30">
+                <p class="text-xs text-muted font-medium mb-1">เงินออมรวม</p>
+                <h3 id="dash-savings" class="text-sm md:text-xl font-bold text-ink">0</h3>
             </div>
-            <div class="col-span-3 md:col-span-1 bg-white p-3 rounded-2xl shadow-sm border border-slate-100 text-center flex flex-col justify-center items-center border-b-4 border-b-amber-200">
-                <p class="text-[10px] text-slate-500 font-medium mb-1">💵 เงินเหลือ <span class="text-slate-400">(รายรับ − รายจ่าย − เงินออม)</span></p>
-                <h3 id="dash-leftover" class="text-sm md:text-xl font-bold text-slate-800">0</h3>
+            <div class="col-span-3 md:col-span-1 bg-surface p-3 rounded-2xl border border-line text-center flex flex-col justify-center items-center border-b-4 border-b-sand/30">
+                <p class="text-xs text-muted font-medium mb-1">เงินเหลือ <span class="text-muted">(รายรับ − รายจ่าย − เงินออม)</span></p>
+                <h3 id="dash-leftover" class="text-sm md:text-xl font-bold text-ink">0</h3>
             </div>
         </div>
 
         <!-- ระบบงบประมาณแบบแยกหมวดและแยกเดือน -->
-        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-6 md:mb-0 md:col-span-3">
+        <div class="bg-surface p-4 rounded-2xl border border-line mb-6 md:mb-0 md:col-span-3">
             <div class="flex justify-between items-center mb-3">
-                <h3 class="text-sm font-bold text-slate-700 flex items-center gap-2">🎯 งบประมาณ <span id="budget-month-label" class="text-xs text-indigo-500"></span></h3>
-                <button id="budget-toggle-btn" onclick="toggleBudgetForm()" class="text-[10px] bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg hover:bg-slate-200 transition-colors">ตั้งเป้าหมาย</button>
+                <h3 class="text-sm font-bold text-ink flex items-center gap-2">งบประมาณ <span id="budget-month-label" class="text-xs text-mint"></span></h3>
+                <button id="budget-toggle-btn" onclick="toggleBudgetForm()" class="text-xs bg-raise text-muted px-3 py-1.5 rounded-lg hover:bg-raise transition-colors">ตั้งเป้าหมาย</button>
             </div>
             
-            <div id="budget-alert" class="text-xs text-amber-600 bg-amber-50 p-3 rounded-lg mb-2 hidden font-medium">
-                ⚠️ กรุณาเลือกเดือนที่ต้องการ (ด้านบนสุด) เพื่อดูหรือตั้งค่างบประมาณครับ
+            <div id="budget-alert" class="text-xs text-sand bg-sand/10 p-3 rounded-lg mb-2 hidden font-medium">
+                กรุณาเลือกเดือนที่ต้องการ (ด้านบนสุด) เพื่อดูหรือตั้งค่างบประมาณครับ
             </div>
 
             <!-- แถบแสดงสถานะงบประมาณ 3 หมวด -->
             <div id="budget-display-container" class="space-y-4">
                 <!-- Needs (รายจ่ายจำเป็น) -->
                 <div>
-                    <div class="flex justify-between text-[10px] mb-1">
-                        <span class="text-slate-500 font-bold">1. จำเป็น (ค่ากิน/เช่า/ไฟ/น้ำ/เดินทาง)</span>
-                        <span id="budget-needs-text" class="text-slate-600">ใช้ไป 0 / งบ 0</span>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-muted font-bold">1. จำเป็น (ค่ากิน/เช่า/ไฟ/น้ำ/เดินทาง)</span>
+                        <span id="budget-needs-text" class="text-muted">ใช้ไป 0 / งบ 0</span>
                     </div>
-                    <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                        <div id="budget-needs-bar" class="bg-blue-400 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    <div class="w-full bg-raise rounded-full h-2 overflow-hidden">
+                        <div id="budget-needs-bar" class="bg-sky h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
                     </div>
-                    <div id="budget-needs-left" class="text-[10px] mt-1 text-right"></div>
+                    <div id="budget-needs-left" class="text-xs mt-1 text-right"></div>
                 </div>
                 <!-- Wants (สร้างความสุข) -->
                 <div>
-                    <div class="flex justify-between text-[10px] mb-1">
-                        <span class="text-slate-500 font-bold">2. ความสุข (ช้อปปิ้ง/เที่ยว/เกม/ของขวัญ)</span>
-                        <span id="budget-wants-text" class="text-slate-600">ใช้ไป 0 / งบ 0</span>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-muted font-bold">2. ความสุข (ช้อปปิ้ง/เที่ยว/เกม/ของขวัญ)</span>
+                        <span id="budget-wants-text" class="text-muted">ใช้ไป 0 / งบ 0</span>
                     </div>
-                    <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                        <div id="budget-wants-bar" class="bg-purple-400 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    <div class="w-full bg-raise rounded-full h-2 overflow-hidden">
+                        <div id="budget-wants-bar" class="bg-sand h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
                     </div>
-                    <div id="budget-wants-left" class="text-[10px] mt-1 text-right"></div>
+                    <div id="budget-wants-left" class="text-xs mt-1 text-right"></div>
                 </div>
                 <!-- Savings (เงินออม) -->
                 <div>
-                    <div class="flex justify-between text-[10px] mb-1">
-                        <span class="text-slate-500 font-bold">3. เงินออม/ลงทุน</span>
-                        <span id="budget-sav-text" class="text-slate-600">ออมแล้ว 0 / เป้า 0</span>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-muted font-bold">3. เงินออม/ลงทุน</span>
+                        <span id="budget-sav-text" class="text-muted">ออมแล้ว 0 / เป้า 0</span>
                     </div>
-                    <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                        <div id="budget-sav-bar" class="bg-emerald-400 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    <div class="w-full bg-raise rounded-full h-2 overflow-hidden">
+                        <div id="budget-sav-bar" class="bg-mint h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
                     </div>
-                    <div id="budget-sav-left" class="text-[10px] mt-1 text-right"></div>
+                    <div id="budget-sav-left" class="text-xs mt-1 text-right"></div>
                 </div>
                 <!-- สรุปคงเหลือรวม -->
-                <div class="rounded-xl bg-indigo-50 border border-indigo-100 p-3 flex justify-between items-center">
+                <div class="rounded-xl bg-mint/10 border border-mint/30 p-3 flex justify-between items-center">
                     <div>
-                        <p class="text-[10px] font-bold text-slate-600">คงเหลือใช้ได้ (จำเป็น + ความสุข)</p>
-                        <p id="budget-remain-days" class="text-[10px] text-slate-400"></p>
+                        <p class="text-xs font-bold text-muted">คงเหลือใช้ได้ (จำเป็น + ความสุข)</p>
+                        <p id="budget-remain-days" class="text-xs text-muted"></p>
                     </div>
-                    <span id="budget-remain-total" class="text-sm font-bold text-slate-400">-</span>
+                    <span id="budget-remain-total" class="text-sm font-bold text-muted">-</span>
                 </div>
             </div>
 
             <!-- ฟอร์มตั้งค่างบประมาณ -->
-            <form id="budget-form" class="hidden mt-4 border-t border-slate-100 pt-4" onsubmit="saveBudgetSettings(event)">
-                <p class="text-[10px] text-slate-400 mb-2">*ตั้งค่าได้ทั้งแบบ % ของรายรับ หรือ ระบุจำนวนเงิน (฿)</p>
+            <form id="budget-form" class="hidden mt-4 border-t border-line pt-4" onsubmit="saveBudgetSettings(event)">
+                <p class="text-xs text-muted mb-2">*ตั้งค่าได้ทั้งแบบ % ของรายรับ หรือ ระบุจำนวนเงิน (฿)</p>
                 <div class="space-y-3">
-                    <div class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-3">
-                        <p class="text-[10px] font-bold text-indigo-700 mb-2">📅 รอบงบ (ตัดรอบตามวันเงินเดือนเข้า)</p>
+                    <div class="bg-mint/10 border border-mint/30 rounded-xl p-3">
+                        <p class="text-xs font-bold text-mint mb-2">รอบงบ (ตัดรอบตามวันเงินเดือนเข้า)</p>
                         <div class="flex gap-2 items-center">
-                            <input type="date" id="b-start" class="flex-1 min-w-0 px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs outline-none">
-                            <span class="text-xs text-slate-400">ถึง</span>
-                            <input type="date" id="b-end" class="flex-1 min-w-0 px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs outline-none">
+                            <input type="date" id="b-start" class="flex-1 min-w-0 px-2 py-1.5 bg-surface border border-line rounded-lg text-xs outline-none">
+                            <span class="text-xs text-muted">ถึง</span>
+                            <input type="date" id="b-end" class="flex-1 min-w-0 px-2 py-1.5 bg-surface border border-line rounded-lg text-xs outline-none">
                         </div>
-                        <p class="text-[10px] text-slate-400 mt-1.5">ปรับวันที่ได้ตามวันที่เงินเดือนเข้าจริง (นับรวมวันสิ้นสุด) • เว้นว่างทั้งคู่ = นับตามเดือนปฏิทิน (1 – สิ้นเดือน)</p>
+                        <p class="text-xs text-muted mt-1.5">ปรับวันที่ได้ตามวันที่เงินเดือนเข้าจริง (นับรวมวันสิ้นสุด) • เว้นว่างทั้งคู่ = นับตามเดือนปฏิทิน (1 – สิ้นเดือน)</p>
                     </div>
                     <div class="flex gap-2 items-center">
-                        <span class="text-xs w-16 font-bold text-slate-600">จำเป็น:</span>
-                        <select id="b-needs-type" class="w-24 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none">
+                        <span class="text-xs w-16 font-bold text-muted">จำเป็น:</span>
+                        <select id="b-needs-type" class="w-24 px-2 py-1.5 bg-bg border border-line rounded-lg text-xs outline-none">
                             <option value="fixed">฿</option>
                             <option value="percent">% รายรับ</option>
                         </select>
-                        <input type="number" id="b-needs-val" min="0" step="0.01" class="flex-1 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none" placeholder="0">
+                        <input type="number" id="b-needs-val" min="0" step="0.01" class="flex-1 px-2 py-1.5 bg-bg border border-line rounded-lg text-xs outline-none" placeholder="0">
                     </div>
                     <div class="flex gap-2 items-center">
-                        <span class="text-xs w-16 font-bold text-slate-600">ความสุข:</span>
-                        <select id="b-wants-type" class="w-24 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none">
+                        <span class="text-xs w-16 font-bold text-muted">ความสุข:</span>
+                        <select id="b-wants-type" class="w-24 px-2 py-1.5 bg-bg border border-line rounded-lg text-xs outline-none">
                             <option value="fixed">฿</option>
                             <option value="percent">% รายรับ</option>
                         </select>
-                        <input type="number" id="b-wants-val" min="0" step="0.01" class="flex-1 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none" placeholder="0">
+                        <input type="number" id="b-wants-val" min="0" step="0.01" class="flex-1 px-2 py-1.5 bg-bg border border-line rounded-lg text-xs outline-none" placeholder="0">
                     </div>
                     <div class="flex gap-2 items-center">
-                        <span class="text-xs w-16 font-bold text-slate-600">เงินออม:</span>
-                        <select id="b-sav-type" class="w-24 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none">
+                        <span class="text-xs w-16 font-bold text-muted">เงินออม:</span>
+                        <select id="b-sav-type" class="w-24 px-2 py-1.5 bg-bg border border-line rounded-lg text-xs outline-none">
                             <option value="fixed">฿</option>
                             <option value="percent">% รายรับ</option>
                         </select>
-                        <input type="number" id="b-sav-val" min="0" step="0.01" class="flex-1 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none" placeholder="0">
+                        <input type="number" id="b-sav-val" min="0" step="0.01" class="flex-1 px-2 py-1.5 bg-bg border border-line rounded-lg text-xs outline-none" placeholder="0">
                     </div>
-                    <button type="submit" id="budget-save-btn" class="w-full bg-indigo-600 text-white px-4 py-2 mt-2 rounded-xl text-xs font-bold hover:bg-indigo-700">บันทึกงบของเดือนนี้</button>
+                    <button type="submit" id="budget-save-btn" class="w-full bg-mint text-on-mint px-4 py-2 mt-2 rounded-xl text-xs font-bold hover:bg-mint">บันทึกงบของเดือนนี้</button>
                 </div>
             </form>
         </div>
 
         <div class="grid grid-cols-2 gap-4 mb-6 md:mb-0 md:col-span-3">
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col">
-                <h3 class="text-xs font-bold text-slate-700 text-center mb-3">สัดส่วนรายจ่าย</h3>
+            <div class="bg-surface p-4 rounded-2xl border border-line flex flex-col">
+                <h3 class="text-xs font-bold text-ink text-center mb-3">สัดส่วนรายจ่าย</h3>
                 <div class="relative flex-1 min-h-[120px]">
                     <canvas id="expensePieChart"></canvas>
                 </div>
             </div>
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-                <h3 class="text-xs font-bold text-red-500 mb-3 flex items-center gap-1">🔥 รายจ่ายเรียงตามลำดับ</h3>
+            <div class="bg-surface p-4 rounded-2xl border border-line">
+                <h3 class="text-xs font-bold text-rose mb-3 flex items-center gap-1">รายจ่ายเรียงตามลำดับ</h3>
                 <div id="top-expenses" class="space-y-3 max-h-48 overflow-y-auto no-scrollbar"></div>
             </div>
         </div>
 
         <!-- เป้าหมายเงินออม (แสดงเมื่อมีหมวดออมกับหมวดรายจ่ายชื่อตรงกัน) -->
-        <div id="goals-card" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-6 md:mb-0 md:col-span-6">
-            <h3 class="text-sm font-bold text-slate-700 mb-1">🎯 เป้าหมายเงินออม</h3>
-            <p class="text-[10px] text-slate-400 mb-2">จับคู่หมวดเงินออมกับหมวดรายจ่ายที่ชื่อเหมือนกัน • นับรวมทุกช่วงเวลา • การเก็บเงินไม่หักยอดกระเป๋า (เงินยังอยู่ในกระเป๋า) จะหักตอนซื้อจริงครั้งเดียว</p>
-            <div class="flex justify-between items-center bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2 mb-3">
-                <span class="text-[11px] font-bold text-emerald-700">เงินที่กันไว้รวม (อยู่ในกระเป๋า อย่าเพิ่งใช้)</span>
-                <span id="goals-held" class="text-sm font-bold text-emerald-700">฿0</span>
+        <div id="goals-card" class="hidden bg-surface p-4 rounded-2xl border border-line mb-6 md:mb-0 md:col-span-6">
+            <h3 class="text-sm font-bold text-ink mb-1">เป้าหมายเงินออม</h3>
+            <p class="text-xs text-muted mb-2">จับคู่หมวดเงินออมกับหมวดรายจ่ายที่ชื่อเหมือนกัน • นับรวมทุกช่วงเวลา • การเก็บเงินไม่หักยอดกระเป๋า (เงินยังอยู่ในกระเป๋า) จะหักตอนซื้อจริงครั้งเดียว</p>
+            <div class="flex justify-between items-center bg-mint/10 border border-mint/30 rounded-xl px-3 py-2 mb-3">
+                <span class="text-xs font-bold text-mint">เงินที่กันไว้รวม (อยู่ในกระเป๋า อย่าเพิ่งใช้)</span>
+                <span id="goals-held" class="text-sm font-bold text-mint">฿0</span>
             </div>
             <div id="goals-list" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
         </div>
 
-        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-6 md:mb-0 md:col-span-4">
-            <h3 class="text-sm font-bold text-slate-700 mb-4 flex items-center gap-2">📊 แนวโน้มรายปี <span id="chart-year-label" class="text-xs text-slate-400 font-normal"></span></h3>
+        <div class="bg-surface p-4 rounded-2xl border border-line mb-6 md:mb-0 md:col-span-4">
+            <h3 class="text-sm font-bold text-ink mb-4 flex items-center gap-2">แนวโน้มรายปี <span id="chart-year-label" class="text-xs text-muted font-normal"></span></h3>
             <div class="h-48 md:h-64 relative">
                 <canvas id="yearlyChart"></canvas>
             </div>
         </div>
 
-        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4 md:mb-0 md:col-span-2">
-            <h3 class="text-sm font-bold text-slate-700 mb-3">5 รายการล่าสุด</h3>
+        <div class="bg-surface p-4 rounded-2xl border border-line mb-4 md:mb-0 md:col-span-2">
+            <h3 class="text-sm font-bold text-ink mb-3">5 รายการล่าสุด</h3>
             <div id="recent-5-list" class="space-y-3"></div>
         </div>
 
         <!-- เงินเหลือแต่ละเดือน + สะสมทั้งปี (ตามเดือนปฏิทิน) -->
-        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-6 md:mb-0 md:col-span-6">
-            <h3 class="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">💵 เงินเหลือรายเดือน <span id="leftover-year-label" class="text-xs text-slate-400 font-normal"></span></h3>
+        <div class="bg-surface p-4 rounded-2xl border border-line mb-6 md:mb-0 md:col-span-6">
+            <h3 class="text-sm font-bold text-ink mb-3 flex items-center gap-2">เงินเหลือรายเดือน <span id="leftover-year-label" class="text-xs text-muted font-normal"></span></h3>
             <div id="leftover-table"></div>
         </div>
 
         <!-- เทียบกับเดือนก่อน (ตามเดือนปฏิทิน) แสดงเมื่อเลือกเดือน -->
-        <div id="mom-card" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-6 md:mb-0 md:col-span-6">
-            <h3 class="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">📈 เทียบกับเดือนก่อน <span id="mom-label" class="text-xs text-slate-400 font-normal"></span></h3>
+        <div id="mom-card" class="hidden bg-surface p-4 rounded-2xl border border-line mb-6 md:mb-0 md:col-span-6">
+            <h3 class="text-sm font-bold text-ink mb-3 flex items-center gap-2">เทียบกับเดือนก่อน <span id="mom-label" class="text-xs text-muted font-normal"></span></h3>
             <div id="mom-summary" class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4"></div>
-            <p class="text-[10px] text-slate-400 mb-1">รายจ่ายแยกหมวด • แตะหมวดเพื่อดูแนวโน้ม 6 เดือน</p>
+            <p class="text-xs text-muted mb-1">รายจ่ายแยกหมวด • แตะหมวดเพื่อดูแนวโน้ม 6 เดือน</p>
             <div id="mom-table"></div>
             <div id="mom-trend" class="hidden mt-4">
-                <div id="mom-trend-title" class="text-xs font-semibold text-slate-700 mb-2"></div>
+                <div id="mom-trend-title" class="text-xs font-semibold text-ink mb-2"></div>
                 <div class="h-40 md:h-48 relative"><canvas id="momTrendChart"></canvas></div>
             </div>
         </div>
@@ -369,31 +369,31 @@
 
     <!-- ================= TAB 2: บิลประจำ (SUBSCRIPTIONS) ================= -->
     <div id="tab-subs" class="tab-content p-4 hidden md:max-w-6xl md:mx-auto md:p-8">
-        <h1 class="text-xl md:text-2xl font-bold text-slate-800 text-center md:text-left mb-6">บิลประจำเดือน</h1>
+        <h1 class="text-xl md:text-2xl font-bold text-ink text-center md:text-left mb-6">บิลประจำเดือน</h1>
 
         <div class="md:grid md:grid-cols-2 md:gap-6 md:items-start">
         <!-- รายการบิลประจำ -->
         <div class="mb-6">
-            <h3 class="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">💳 บิลของฉัน</h3>
+            <h3 class="text-sm font-bold text-ink mb-3 flex items-center gap-2">บิลของฉัน</h3>
             <div id="subs-list" class="space-y-3">
                 <!-- JS จะแทรกข้อมูลบิลตรงนี้ -->
             </div>
         </div>
 
         <!-- ฟอร์มเพิ่ม/แก้ไขบิลประจำ -->
-        <div class="bg-indigo-50/50 p-5 rounded-3xl shadow-sm border border-indigo-100">
-            <h2 id="sub-form-title" class="text-center text-sm font-bold text-indigo-800 mb-5">➕ เพิ่มบิลประจำใหม่</h2>
+        <div class="bg-mint/10 p-5 rounded-3xl border border-mint/30">
+            <h2 id="sub-form-title" class="text-center text-sm font-bold text-mint mb-5">เพิ่มบิลประจำใหม่</h2>
             
             <form id="sub-form" class="space-y-4">
     <div>
-        <label class="block text-xs font-semibold text-slate-500 mb-1">ชื่อรายการ (เช่น Spotify)</label>
-        <input type="text" id="sub-title" required class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400">
+        <label class="block text-xs font-semibold text-muted mb-1">ชื่อรายการ (เช่น Spotify)</label>
+        <input type="text" id="sub-title" required class="w-full px-4 py-2.5 bg-surface border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint">
     </div>
 
     <div class="grid grid-cols-2 gap-3">
         <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1">ประเภท</label>
-            <select id="sub-type" required class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400">
+            <label class="block text-xs font-semibold text-muted mb-1">ประเภท</label>
+            <select id="sub-type" required class="w-full px-3 py-2.5 bg-surface border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint">
                 <option value="expense">รายจ่าย</option>
                 <option value="income">รายรับ</option>
                 <option value="savings">เงินออม</option>
@@ -401,28 +401,28 @@
             </select>
         </div>
         <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1">หมวดหมู่</label>
-            <select id="sub-category" required class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400">
+            <label class="block text-xs font-semibold text-muted mb-1">หมวดหมู่</label>
+            <select id="sub-category" required class="w-full px-3 py-2.5 bg-surface border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint">
             </select>
-                    <button type="button" onclick="openCategoryManager(document.getElementById('sub-type').value)" class="mt-1.5 text-[11px] text-indigo-500 hover:underline">⚙️ จัดการหมวดหมู่</button>
+                    <button type="button" onclick="openCategoryManager(document.getElementById('sub-type').value)" class="mt-1.5 text-xs text-mint hover:underline">จัดการหมวดหมู่</button>
         </div>
     </div>
 
     <!-- ใหม่: กระเป๋าเงิน -->
     <div>
-        <label class="block text-xs font-semibold text-slate-500 mb-1">กระเป๋าเงิน</label>
-        <select id="sub-wallet" required class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400"></select>
+        <label class="block text-xs font-semibold text-muted mb-1">กระเป๋าเงิน</label>
+        <select id="sub-wallet" required class="w-full px-3 py-2.5 bg-surface border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint"></select>
     </div>
 
     <div class="grid grid-cols-2 gap-3">
         <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1">จำนวนเงิน</label>
-            <input type="number" id="sub-amount" required min="0" step="0.01" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400 text-right">
+            <label class="block text-xs font-semibold text-muted mb-1">จำนวนเงิน</label>
+            <input type="number" id="sub-amount" required min="0" step="0.01" class="w-full px-3 py-2.5 bg-surface border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint text-right">
         </div>
         <!-- ใหม่: ความถี่ -->
         <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1">จ่ายแบบ</label>
-            <select id="sub-frequency" required class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400">
+            <label class="block text-xs font-semibold text-muted mb-1">จ่ายแบบ</label>
+            <select id="sub-frequency" required class="w-full px-3 py-2.5 bg-surface border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint">
                 <option value="monthly">ประจำเดือน</option>
                 <option value="yearly">ประจำปี</option>
                 <option value="daily">ประจำวัน</option>
@@ -433,8 +433,8 @@
     <div class="grid grid-cols-2 gap-3">
         <!-- ใหม่: เลือกเดือน (แสดงเฉพาะประจำปี) -->
         <div id="sub-month-group" class="hidden">
-            <label class="block text-xs font-semibold text-slate-500 mb-1">เดือนที่จ่าย</label>
-            <select id="sub-month" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400">
+            <label class="block text-xs font-semibold text-muted mb-1">เดือนที่จ่าย</label>
+            <select id="sub-month" class="w-full px-3 py-2.5 bg-surface border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint">
                 <option value="0">มกราคม</option>
                 <option value="1">กุมภาพันธ์</option>
                 <option value="2">มีนาคม</option>
@@ -451,21 +451,21 @@
         </div>
         <!-- วันที่ (ซ่อนเมื่อประจำวัน) -->
         <div id="sub-day-group">
-            <label id="sub-day-label" class="block text-xs font-semibold text-slate-500 mb-1">จ่ายทุกวันที่ (1-31)</label>
-            <input type="number" id="sub-day" required min="1" max="31" placeholder="เช่น 25" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400 text-center">
+            <label id="sub-day-label" class="block text-xs font-semibold text-muted mb-1">จ่ายทุกวันที่ (1-31)</label>
+            <input type="number" id="sub-day" required min="1" max="31" placeholder="เช่น 25" class="w-full px-3 py-2.5 bg-surface border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint text-center">
         </div>
     </div>
 
     <div>
-        <label class="block text-xs font-semibold text-slate-500 mb-1">หมายเหตุ</label>
-        <input type="text" id="sub-note" placeholder="รายละเอียดเพิ่มเติม..." class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400">
+        <label class="block text-xs font-semibold text-muted mb-1">หมายเหตุ</label>
+        <input type="text" id="sub-note" placeholder="รายละเอียดเพิ่มเติม..." class="w-full px-4 py-2.5 bg-surface border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint">
     </div>
 
     <div class="pt-2 flex gap-2 w-full">
-        <button type="button" id="sub-cancel-btn" onclick="resetSubForm()" class="hidden flex-1 bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 font-bold py-2.5 rounded-xl transition-colors text-sm">
+        <button type="button" id="sub-cancel-btn" onclick="resetSubForm()" class="hidden flex-1 bg-surface border border-line hover:bg-raise text-muted font-bold py-2.5 rounded-xl transition-colors text-sm">
             ยกเลิก
         </button>
-        <button type="submit" id="sub-submit-btn" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl shadow-sm transition-colors text-sm w-full">
+        <button type="submit" id="sub-submit-btn" class="flex-1 bg-mint hover:bg-mint text-on-mint font-bold py-2.5 rounded-xl transition-colors text-sm w-full">
             บันทึกรายการประจำ
         </button>
     </div>
@@ -476,26 +476,26 @@
 
     <!-- ================= TAB 3: บันทึกปกติ (RECORD) ================= -->
     <div id="tab-record" class="tab-content p-4 hidden md:max-w-xl md:mx-auto md:p-6">
-        <h1 class="text-xl font-bold text-slate-800 text-center mb-6" id="record-title">บันทึกรายการ</h1>
+        <h1 class="text-xl font-bold text-ink text-center mb-6" id="record-title">บันทึกรายการ</h1>
 
-        <div class="bg-white p-5 md:p-8 rounded-3xl shadow-sm border border-slate-100">
-            <h2 id="form-subtitle" class="text-center text-sm font-bold text-slate-700 mb-5 flex items-center justify-center gap-2">✍️ บันทึกรายการใหม่</h2>
+        <div class="bg-surface p-5 md:p-8 rounded-3xl border border-line">
+            <h2 id="form-subtitle" class="text-center text-sm font-bold text-ink mb-5 flex items-center justify-center gap-2">บันทึกรายการใหม่</h2>
             
             <form id="transaction-form" class="space-y-4">
               <!-- ฟิลด์สำหรับ: กระเป๋าเงินต้นทาง -->
 <div id="wallet-group">
-    <label id="wallet-label" class="block text-xs font-semibold text-slate-500 mb-1">กระเป๋าเงิน / จ่ายจาก</label>
-    <select id="wallet" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400"></select>
+    <label id="wallet-label" class="block text-xs font-semibold text-muted mb-1">กระเป๋าเงิน / จ่ายจาก</label>
+    <select id="wallet" required class="w-full px-4 py-3 bg-bg border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint"></select>
 </div>
 
 <!-- ฟิลด์สำหรับ: กระเป๋าเงินปลายทาง (ซ่อนไว้ จะแสดงเมื่อเลือก 'โอนเงิน') -->
 <div id="to-wallet-group" class="hidden mt-4">
-    <label class="block text-xs font-semibold text-indigo-600 mb-1">⬇️ โอนไปยังกระเป๋าเงิน</label>
-    <select id="to-wallet" class="w-full px-4 py-3 bg-indigo-50 border border-indigo-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400"></select>
+    <label class="block text-xs font-semibold text-mint mb-1">โอนไปยังกระเป๋าเงิน</label>
+    <select id="to-wallet" class="w-full px-4 py-3 bg-mint/10 border border-mint/30 rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint"></select>
 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">ประเภท</label>
-                    <select id="type" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400 transition-shadow">
+                    <label class="block text-xs font-semibold text-muted mb-1">ประเภท</label>
+                    <select id="type" required class="w-full px-4 py-3 bg-bg border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint transition-shadow">
                         <option value="expense">รายจ่าย</option>
                         <option value="income">รายรับ</option>
                         <option value="savings">เงินออม</option>
@@ -505,32 +505,32 @@
                 </div>
                 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">หมวดหมู่</label>
-                    <select id="category" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400 transition-shadow">
+                    <label class="block text-xs font-semibold text-muted mb-1">หมวดหมู่</label>
+                    <select id="category" required class="w-full px-4 py-3 bg-bg border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint transition-shadow">
                     </select>
-                    <button type="button" onclick="openCategoryManager(document.getElementById('type').value)" class="mt-1.5 text-[11px] text-indigo-500 hover:underline">⚙️ จัดการหมวดหมู่</button>
+                    <button type="button" onclick="openCategoryManager(document.getElementById('type').value)" class="mt-1.5 text-xs text-mint hover:underline">จัดการหมวดหมู่</button>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">จำนวนเงิน (บาท)</label>
-                    <input type="number" id="amount" required min="0" step="0.01" placeholder="0.00" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-lg font-bold text-indigo-600 outline-none focus:ring-2 focus:ring-indigo-400 transition-shadow text-right">
+                    <label class="block text-xs font-semibold text-muted mb-1">จำนวนเงิน (บาท)</label>
+                    <input type="number" id="amount" required min="0" step="0.01" placeholder="0.00" class="w-full px-4 py-3 bg-bg border border-line rounded-xl text-lg font-bold text-mint outline-none focus:ring-2 focus:ring-mint transition-shadow text-right">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">วันที่</label>
-                    <input type="date" id="date" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400 transition-shadow">
+                    <label class="block text-xs font-semibold text-muted mb-1">วันที่</label>
+                    <input type="date" id="date" required class="w-full px-4 py-3 bg-bg border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint transition-shadow">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">หมายเหตุ</label>
-                    <input type="text" id="description" placeholder="รายละเอียดเพิ่มเติม..." class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400 transition-shadow">
+                    <label class="block text-xs font-semibold text-muted mb-1">หมายเหตุ</label>
+                    <input type="text" id="description" placeholder="รายละเอียดเพิ่มเติม..." class="w-full px-4 py-3 bg-bg border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint transition-shadow">
                 </div>
 
                 <div class="pt-4 flex gap-2 w-full">
-                    <button type="button" id="cancel-btn" onclick="resetFormState(); switchTab('search');" class="hidden flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3.5 rounded-xl shadow-sm transition-colors text-sm">
+                    <button type="button" id="cancel-btn" onclick="resetFormState(); switchTab('search');" class="hidden flex-1 bg-raise hover:bg-raise text-ink font-bold py-3.5 rounded-xl transition-colors text-sm">
                         ยกเลิก
                     </button>
-                    <button type="submit" id="submit-btn" class="flex-1 bg-[#93c5fd] hover:bg-[#60a5fa] text-blue-900 font-bold py-3.5 rounded-xl shadow-sm transition-colors text-sm w-full">
+                    <button type="submit" id="submit-btn" class="flex-1 bg-mint hover:bg-mint/90 text-sky font-bold py-3.5 rounded-xl transition-colors text-sm w-full">
                         บันทึกข้อมูล
                     </button>
                 </div>
@@ -540,18 +540,18 @@
 
     <!-- ================= TAB 4: ค้นหา (SEARCH) ================= -->
     <div id="tab-search" class="tab-content p-4 hidden md:max-w-5xl md:mx-auto md:p-8">
-        <h1 class="text-xl font-bold text-slate-800 text-center mb-6">ค้นหารายการ</h1>
+        <h1 class="text-xl font-bold text-ink text-center mb-6">ค้นหารายการ</h1>
         
-        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+        <div class="bg-surface p-4 rounded-2xl border border-line mb-4">
             <div class="relative mb-3">
-                <input type="text" id="list-search" placeholder="พิมพ์ชื่อ, รายละเอียด..." class="w-full px-4 py-2.5 pl-10 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400">
-                <span class="absolute left-3 top-2.5 text-slate-400">🔍</span>
+                <input type="text" id="list-search" placeholder="พิมพ์ชื่อ, รายละเอียด..." class="w-full px-4 py-2.5 pl-10 bg-bg border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint">
+                <span class="absolute left-3 top-2.5 text-muted"><svg class="ic ic-sm"><use href="#i-search"/></svg></span>
             </div>
             <div class="flex gap-2">
-                <select id="list-year" class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none">
+                <select id="list-year" class="flex-1 min-w-0 px-3 py-2 bg-bg border border-line rounded-xl text-sm outline-none">
                     <option value="all">ทุกปี</option>
                 </select>
-                <select id="list-month" class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none">
+                <select id="list-month" class="flex-1 min-w-0 px-3 py-2 bg-bg border border-line rounded-xl text-sm outline-none">
                     <option value="all">ทุกเดือน</option>
                     <option value="0">ม.ค.</option>
                     <option value="1">ก.พ.</option>
@@ -566,12 +566,12 @@
                     <option value="10">พ.ย.</option>
                     <option value="11">ธ.ค.</option>
                 </select>
-                <select id="list-category" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none">
+                <select id="list-category" class="flex-1 px-3 py-2 bg-bg border border-line rounded-xl text-sm outline-none">
                     <option value="all">ทุกหมวดหมู่</option>
                 </select>
             </div>
             <div class="flex gap-2 mt-2 items-center">
-                <select id="list-month-to" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none">
+                <select id="list-month-to" class="flex-1 px-3 py-2 bg-bg border border-line rounded-xl text-sm outline-none">
                     <option value="">ถึงเดือน (ไม่ระบุ)</option>
                     <option value="0">ม.ค.</option>
                     <option value="1">ก.พ.</option>
@@ -586,87 +586,87 @@
                     <option value="10">พ.ย.</option>
                     <option value="11">ธ.ค.</option>
                 </select>
-                <input type="number" id="list-day-from" min="1" max="31" placeholder="วันที่" class="w-20 px-2 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none text-center">
-                <span class="text-xs text-slate-400">-</span>
-                <input type="number" id="list-day-to" min="1" max="31" placeholder="ถึง" class="w-20 px-2 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none text-center">
+                <input type="number" id="list-day-from" min="1" max="31" placeholder="วันที่" class="w-20 px-2 py-2 bg-bg border border-line rounded-xl text-sm outline-none text-center">
+                <span class="text-xs text-muted">-</span>
+                <input type="number" id="list-day-to" min="1" max="31" placeholder="ถึง" class="w-20 px-2 py-2 bg-bg border border-line rounded-xl text-sm outline-none text-center">
             </div>
-            <p class="text-[10px] text-slate-400 mt-1">*ช่วงต่อเนื่อง: เลือกเดือนเริ่ม + วันที่เริ่ม ถึง "ถึงเดือน" + วันที่สิ้นสุด เช่น 1 ก.ย. - 25 ต.ค. • เว้นวันที่สิ้นสุด = ถึงสิ้นเดือน</p>
-            <select id="list-bucket" class="w-full mt-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none">
+            <p class="text-xs text-muted mt-1">*ช่วงต่อเนื่อง: เลือกเดือนเริ่ม + วันที่เริ่ม ถึง "ถึงเดือน" + วันที่สิ้นสุด เช่น 1 ก.ย. - 25 ต.ค. • เว้นวันที่สิ้นสุด = ถึงสิ้นเดือน</p>
+            <select id="list-bucket" class="w-full mt-2 px-3 py-2 bg-bg border border-line rounded-xl text-sm outline-none">
                 <option value="all">ทุกกลุ่ม (จำเป็น/ความสุข/เงินออม)</option>
                 <option value="needs">1. จำเป็น</option>
                 <option value="wants">2. ความสุข</option>
                 <option value="saved">4. ใช้เงินออม (ไม่นับเข้างบ)</option>
                 <option value="savings">3. เงินออม/ลงทุน</option>
             </select>
-            <select id="list-wallet" class="w-full mt-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none">
+            <select id="list-wallet" class="w-full mt-2 px-3 py-2 bg-bg border border-line rounded-xl text-sm outline-none">
     <option value="all">ทุกกระเป๋าเงิน</option>
 </select>
             <div class="flex gap-2 mt-2">
-                <button type="button" id="btn-export-csv" onclick="exportCSV()" class="flex-1 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600">⬇️ CSV (ตามที่กรอง)</button>
-                <button type="button" id="btn-backup" onclick="exportBackup()" class="flex-1 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600">💾 สำรองทั้งหมด (JSON)</button>
+                <button type="button" id="btn-export-csv" onclick="exportCSV()" class="flex-1 py-2 bg-bg hover:bg-raise border border-line rounded-xl text-xs font-semibold text-muted">CSV (ตามที่กรอง)</button>
+                <button type="button" id="btn-backup" onclick="exportBackup()" class="flex-1 py-2 bg-bg hover:bg-raise border border-line rounded-xl text-xs font-semibold text-muted">สำรองทั้งหมด (JSON)</button>
             </div>
         </div>
 
-        <div class="flex justify-between items-center px-2 mb-3 text-xs font-semibold text-slate-500 overflow-x-auto no-scrollbar">
+        <div class="flex justify-between items-center px-2 mb-3 text-xs font-semibold text-muted overflow-x-auto no-scrollbar">
             <span id="search-count" class="shrink-0 mr-2">0 รายการ</span>
             <div class="flex gap-3 shrink-0">
-                <span id="search-sum-inc" class="text-green-600">+0</span>
-                <span id="search-sum-exp" class="text-red-500">-0</span>
-                <span id="search-sum-sav" class="text-blue-600">ออม 0</span>
+                <span id="search-sum-inc" class="text-mint">+0</span>
+                <span id="search-sum-exp" class="text-rose">-0</span>
+                <span id="search-sum-sav" class="text-sky">ออม 0</span>
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-            <div id="full-transactions-list" class="divide-y divide-slate-100 max-h-[60vh] md:max-h-[68vh] overflow-y-auto no-scrollbar"></div>
+        <div class="bg-surface rounded-2xl border border-line overflow-hidden">
+            <div id="full-transactions-list" class="divide-y divide-line max-h-[60vh] md:max-h-[68vh] overflow-y-auto no-scrollbar"></div>
         </div>
     </div>
       <!-- ================= TAB 5: ปฏิทิน (CALENDAR) ================= -->
 <div id="tab-calendar" class="tab-content p-4 hidden md:max-w-3xl md:mx-auto md:p-6">
-    <h1 class="text-xl font-bold text-slate-800 text-center mb-4">ปฏิทินรายรับ-รายจ่าย</h1>
+    <h1 class="text-xl font-bold text-ink text-center mb-4">ปฏิทินรายรับ-รายจ่าย</h1>
 
     <div class="flex justify-between items-center mb-4">
-        <button onclick="changeCalendarMonth(-1)" class="w-9 h-9 flex items-center justify-center bg-white border border-slate-200 rounded-full shadow-sm text-slate-600 text-lg">‹</button>
-        <div id="calendar-month-label" class="text-sm font-bold text-slate-700"></div>
-        <button onclick="changeCalendarMonth(1)" class="w-9 h-9 flex items-center justify-center bg-white border border-slate-200 rounded-full shadow-sm text-slate-600 text-lg">›</button>
+        <button onclick="changeCalendarMonth(-1)" class="w-9 h-9 flex items-center justify-center bg-surface border border-line rounded-full text-muted text-lg">‹</button>
+        <div id="calendar-month-label" class="text-sm font-bold text-ink"></div>
+        <button onclick="changeCalendarMonth(1)" class="w-9 h-9 flex items-center justify-center bg-surface border border-line rounded-full text-muted text-lg">›</button>
     </div>
 
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-3">
+    <div class="bg-surface rounded-2xl border border-line p-3">
         <div class="grid grid-cols-7 gap-1 mb-2">
-            <div class="text-center text-[10px] font-bold text-red-400">อา</div>
-            <div class="text-center text-[10px] font-bold text-slate-400">จ</div>
-            <div class="text-center text-[10px] font-bold text-slate-400">อ</div>
-            <div class="text-center text-[10px] font-bold text-slate-400">พ</div>
-            <div class="text-center text-[10px] font-bold text-slate-400">พฤ</div>
-            <div class="text-center text-[10px] font-bold text-slate-400">ศ</div>
-            <div class="text-center text-[10px] font-bold text-blue-400">ส</div>
+            <div class="text-center text-xs font-bold text-rose">อา</div>
+            <div class="text-center text-xs font-bold text-muted">จ</div>
+            <div class="text-center text-xs font-bold text-muted">อ</div>
+            <div class="text-center text-xs font-bold text-muted">พ</div>
+            <div class="text-center text-xs font-bold text-muted">พฤ</div>
+            <div class="text-center text-xs font-bold text-muted">ศ</div>
+            <div class="text-center text-xs font-bold text-sky">ส</div>
         </div>
         <div id="calendar-grid" class="grid grid-cols-7 gap-1"></div>
     </div>
 
-    <div class="flex justify-center gap-3 mt-3 text-[10px] text-slate-500">
-        <span>🔵 รายรับ</span>
-        <span>🔴 รายจ่าย</span>
-        <span>🟣 เงินออม</span>
-        <span>⚫ สุทธิ</span>
+    <div class="flex justify-center gap-3 mt-3 text-xs text-muted">
+        <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-mint"></i>รายรับ</span>
+        <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-rose"></i>รายจ่าย</span>
+        <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-sky"></i>เงินออม</span>
+        <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-ink"></i>สุทธิ</span>
     </div>
     <div class="grid grid-cols-3 gap-2 mt-3">
-    <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 text-center border-b-4 border-b-blue-200">
-        <p class="text-[10px] text-slate-500 font-medium mb-1">รายรับเดือนนี้</p>
-        <h3 id="cal-sum-inc" class="text-sm font-bold text-blue-500">0</h3>
+    <div class="bg-surface p-3 rounded-2xl border border-line text-center border-b-4 border-b-sky/30">
+        <p class="text-xs text-muted font-medium mb-1">รายรับเดือนนี้</p>
+        <h3 id="cal-sum-inc" class="text-sm font-bold text-mint">0</h3>
     </div>
-    <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 text-center border-b-4 border-b-red-200">
-        <p class="text-[10px] text-slate-500 font-medium mb-1">รายจ่ายเดือนนี้</p>
-        <h3 id="cal-sum-exp" class="text-sm font-bold text-red-400">0</h3>
+    <div class="bg-surface p-3 rounded-2xl border border-line text-center border-b-4 border-b-rose/30">
+        <p class="text-xs text-muted font-medium mb-1">รายจ่ายเดือนนี้</p>
+        <h3 id="cal-sum-exp" class="text-sm font-bold text-rose">0</h3>
     </div>
-    <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 text-center border-b-4 border-b-purple-200">
-        <p class="text-[10px] text-slate-500 font-medium mb-1">เงินออมเดือนนี้</p>
-        <h3 id="cal-sum-sav" class="text-sm font-bold text-purple-500">0</h3>
+    <div class="bg-surface p-3 rounded-2xl border border-line text-center border-b-4 border-b-sky/30">
+        <p class="text-xs text-muted font-medium mb-1">เงินออมเดือนนี้</p>
+        <h3 id="cal-sum-sav" class="text-sm font-bold text-sky">0</h3>
     </div>
 </div>
 
     <!-- รายละเอียดของวันที่กด -->
-    <div id="calendar-day-detail" class="mt-4 bg-white rounded-2xl shadow-sm border border-slate-100 p-4 hidden">
-        <h3 id="calendar-day-title" class="text-sm font-bold text-slate-700 mb-3"></h3>
+    <div id="calendar-day-detail" class="mt-4 bg-surface rounded-2xl border border-line p-4 hidden">
+        <h3 id="calendar-day-title" class="text-sm font-bold text-ink mb-3"></h3>
         <div id="calendar-day-list" class="space-y-2"></div>
     </div>
 </div>
@@ -715,41 +715,41 @@
 
 <!-- ================= MODAL: จัดการหมวดหมู่ ================= -->
 <div id="wallet-modal" class="fixed inset-0 bg-black/40 z-[9000] flex items-end md:items-center justify-center hidden" onclick="if(event.target===this) closeWalletManager()">
-    <div class="bg-white w-full max-w-md rounded-t-3xl md:rounded-3xl p-5 max-h-[85vh] overflow-y-auto shadow-xl">
+    <div class="bg-surface w-full max-w-md rounded-t-3xl md:rounded-3xl p-5 max-h-[85vh] overflow-y-auto">
         <div class="flex justify-between items-center mb-3">
-            <h3 class="text-sm font-bold text-slate-800">💼 จัดการกระเป๋าเงิน</h3>
-            <button type="button" onclick="closeWalletManager()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">✕</button>
+            <h3 class="text-sm font-bold text-ink">จัดการกระเป๋าเงิน</h3>
+            <button type="button" onclick="closeWalletManager()" class="w-8 h-8 rounded-full bg-raise text-muted hover:bg-line grid place-items-center" aria-label="ปิด"><svg class="ic ic-sm"><use href="#i-x"/></svg></button>
         </div>
-        <p class="text-[10px] text-slate-400 mb-2 leading-relaxed">เปลี่ยนชื่อได้โดยไม่กระทบรายการเก่า • ลบแล้วรายการเก่ายังอยู่ ถ้ายอดคงเหลือยังไม่เป็น 0 จะยังแสดงในยอดคงเหลือ</p>
-        <div id="wallet-list" class="divide-y divide-slate-100 mb-4"></div>
+        <p class="text-xs text-muted mb-2 leading-relaxed">เปลี่ยนชื่อได้โดยไม่กระทบรายการเก่า • ลบแล้วรายการเก่ายังอยู่ ถ้ายอดคงเหลือยังไม่เป็น 0 จะยังแสดงในยอดคงเหลือ</p>
+        <div id="wallet-list" class="divide-y divide-line mb-4"></div>
         <div class="flex gap-2">
-            <input type="text" id="wallet-new-name" placeholder="ชื่อกระเป๋าใหม่" class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400">
-            <button type="button" onclick="addWalletFromModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold">เพิ่ม</button>
+            <input type="text" id="wallet-new-name" placeholder="ชื่อกระเป๋าใหม่" class="flex-1 min-w-0 px-3 py-2 bg-bg border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint">
+            <button type="button" onclick="addWalletFromModal()" class="px-4 py-2 bg-mint hover:bg-mint text-on-mint rounded-xl text-sm font-bold">เพิ่ม</button>
         </div>
     </div>
 </div>
 
 <div id="cat-modal" class="fixed inset-0 bg-black/40 z-[9000] flex items-end md:items-center justify-center hidden" onclick="if(event.target===this) closeCategoryManager()">
-    <div class="bg-white w-full max-w-md rounded-t-3xl md:rounded-3xl p-5 max-h-[85vh] overflow-y-auto shadow-xl">
+    <div class="bg-surface w-full max-w-md rounded-t-3xl md:rounded-3xl p-5 max-h-[85vh] overflow-y-auto">
         <div class="flex justify-between items-center mb-3">
-            <h3 class="text-sm font-bold text-slate-800">⚙️ จัดการหมวดหมู่</h3>
-            <button type="button" onclick="closeCategoryManager()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">✕</button>
+            <h3 class="text-sm font-bold text-ink">จัดการหมวดหมู่</h3>
+            <button type="button" onclick="closeCategoryManager()" class="w-8 h-8 rounded-full bg-raise text-muted hover:bg-line grid place-items-center" aria-label="ปิด"><svg class="ic ic-sm"><use href="#i-x"/></svg></button>
         </div>
-        <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl mb-3">
+        <div class="grid grid-cols-3 gap-1 bg-raise p-1 rounded-xl mb-3">
             <button type="button" id="cat-tab-expense" onclick="setCategoryManagerType('expense')" class="py-1.5 rounded-lg text-xs font-semibold">รายจ่าย</button>
             <button type="button" id="cat-tab-income" onclick="setCategoryManagerType('income')" class="py-1.5 rounded-lg text-xs font-semibold">รายรับ</button>
             <button type="button" id="cat-tab-savings" onclick="setCategoryManagerType('savings')" class="py-1.5 rounded-lg text-xs font-semibold">เงินออม</button>
         </div>
-        <p id="cat-hint" class="text-[10px] text-slate-400 mb-2 leading-relaxed"></p>
-        <div id="cat-list" class="divide-y divide-slate-100 mb-4"></div>
+        <p id="cat-hint" class="text-xs text-muted mb-2 leading-relaxed"></p>
+        <div id="cat-list" class="divide-y divide-line mb-4"></div>
         <div class="flex gap-2">
-            <input type="text" id="cat-new-name" placeholder="ชื่อหมวดหมู่ใหม่" class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-400">
-            <select id="cat-new-bucket" class="px-2 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none">
+            <input type="text" id="cat-new-name" placeholder="ชื่อหมวดหมู่ใหม่" class="flex-1 min-w-0 px-3 py-2 bg-bg border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint">
+            <select id="cat-new-bucket" class="px-2 py-2 bg-bg border border-line rounded-xl text-xs outline-none">
                 <option value="needs">จำเป็น</option>
                 <option value="wants">ความสุข</option>
                 <option value="saved">ใช้เงินออม</option>
             </select>
-            <button type="button" onclick="addCategoryFromModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold">เพิ่ม</button>
+            <button type="button" onclick="addCategoryFromModal()" class="px-4 py-2 bg-mint hover:bg-mint text-on-mint rounded-xl text-sm font-bold">เพิ่ม</button>
         </div>
     </div>
 </div>

@@ -32,18 +32,18 @@ async function run() {
   check('D3 year total 26,700', $('leftover-year-total').textContent.trim() === '26,700', $('leftover-year-total')?.textContent);
   set('filter-year', '2025'); set('filter-month', '11');
   check('D3 2025: running total over Jan(-999) + Dec(-100)', lrow(11)?.children[5].textContent.trim() === '-1,099' && $('leftover-year-total').textContent.trim() === '-1,099', $('leftover-table').textContent.replace(/\s+/g, ' '));
-  check('D3 negative leftover shown red', $('dash-leftover').classList.contains('text-red-500') && num('dash-leftover') === -100, [$('dash-leftover').className, $('dash-leftover').textContent]);
+  check('D3 negative leftover shown red', $('dash-leftover').classList.contains('text-rose') && num('dash-leftover') === -100, [$('dash-leftover').className, $('dash-leftover').textContent]);
   set('filter-year', '2026'); set('filter-month', '0');
 
   // D4 month-over-month (Jan 2026 vs Dec 2025: Groceries 100 -> 800, Shopping new 500, saved bucket excluded)
   check('D4 card visible for a month', !$('mom-card').classList.contains('hidden'), $('mom-card').className);
   check('D4 label Jan 2026 vs Dec 2025', $('mom-label').textContent === '(ม.ค. 2026 เทียบ ธ.ค. 2025)', $('mom-label').textContent);
   const tileTxt = k => $('mom-summary').querySelector(`[data-mom-tile="${k}"]`).textContent.replace(/\s+/g, ' ').trim();
-  check('D4 expense tile: up 1,200 (1200%) in red', tileTxt('exp').includes('▲ 1,200 (1200%)') && $('mom-summary').querySelector('[data-mom-tile="exp"] .text-red-500'), tileTxt('exp'));
-  check('D4 income tile: up 30,000 no % (prev 0), green', tileTxt('inc').includes('▲ 30,000') && !tileTxt('inc').includes('%') && $('mom-summary').querySelector('[data-mom-tile="inc"] .text-emerald-600'), tileTxt('inc'));
+  check('D4 expense tile: up 1,200 (1200%) in red', tileTxt('exp').includes('+1,200 (1200%)') && $('mom-summary').querySelector('[data-mom-tile="exp"] .text-rose'), tileTxt('exp'));
+  check('D4 income tile: up 30,000 no % (prev 0), green', tileTxt('inc').includes('+30,000') && !tileTxt('inc').includes('%') && $('mom-summary').querySelector('[data-mom-tile="inc"] .text-mint'), tileTxt('inc'));
   const momRows = () => [...$('mom-table').querySelectorAll('tr[data-mom-cat]')];
   check('D4 rows sorted by change, saved bucket excluded', momRows().map(r => r.dataset.momCat).join() === 'Groceries,Shopping', momRows().map(r => r.dataset.momCat));
-  check('D4 Groceries 100 -> 800', momRows()[0].textContent.replace(/\s+/g, ' ').includes('100 800 ▲ 700 (700%)'), momRows()[0].textContent.replace(/\s+/g, ' '));
+  check('D4 Groceries 100 -> 800', momRows()[0].textContent.replace(/\s+/g, ' ').includes('100 800 +700 (700%)'), momRows()[0].textContent.replace(/\s+/g, ' '));
   check('D4 Shopping marked new', momRows()[1].textContent.includes('ใหม่'), momRows()[1].textContent.replace(/\s+/g, ' '));
   momRows()[0].click();
   check('D4 tap row shows 6-month trend', !$('mom-trend').classList.contains('hidden') && $('mom-trend').dataset.values === '0,0,0,0,100,800', $('mom-trend').dataset.values);
@@ -167,12 +167,12 @@ async function run() {
   const status = title => card(title)?.querySelector('[data-sub-status]')?.textContent.trim();
   switchTab('subs');
   check('B2 daily unpaid', status('ค่ารถ') === 'วันนี้ยังไม่ได้บันทึก', status('ค่ารถ'));
-  check('B2 monthly unpaid', status('Netflix') === '⏳ ยังไม่จ่ายเดือนนี้', status('Netflix'));
+  check('B2 monthly unpaid', status('Netflix') === 'ยังไม่จ่ายเดือนนี้', status('Netflix'));
   confirms.length = 0;
   window.confirm = m => { confirms.push(m); return !m.startsWith('⚠️'); };
   await paySubscription('s2');
   await paySubscription('s2');
-  check('B2 daily paid twice -> count 2, ฿30', status('ค่ารถ') === '✅ วันนี้บันทึกแล้ว 2 ครั้ง (฿30)', status('ค่ารถ'));
+  check('B2 daily paid twice -> count 2, ฿30', status('ค่ารถ') === 'วันนี้บันทึกแล้ว 2 ครั้ง (฿30)', status('ค่ารถ'));
   check('B2 second daily confirm shows count, no warning', confirms[1]?.includes('วันนี้บันทึกไปแล้ว 1 ครั้ง') && !confirms[1].startsWith('⚠️'), confirms);
   const busTx = Object.entries(__db.transactions).filter(([, t]) => t.subId === 's2');
   check('B2 daily tx saved with subId and today date', busTx.length === 2 && busTx.every(([, t]) => t.date === '2026-01-31' && t.wallet === 'Cash'), busTx);
@@ -184,7 +184,7 @@ async function run() {
   $('amount').value = '419'; $('date').value = '2026-01-02'; $('description').value = 'บิลประจำ: <i>Netflix</i>';
   await addTransaction({ preventDefault() {} });
   switchTab('subs');
-  check('B2 legacy (no subId) payment counts as paid', status('Netflix') === '✅ จ่ายแล้วเดือนนี้ (02/01)', status('Netflix'));
+  check('B2 legacy (no subId) payment counts as paid', status('Netflix') === 'จ่ายแล้วเดือนนี้ (02/01)', status('Netflix'));
   check('D1 paid bill leaves due box', !dueRow('s1') && !!dueRow('s3'), $('due-bills').textContent.replace(/\s+/g, ' '));
   confirms.length = 0;
   const before = Object.keys(__db.transactions).length;
@@ -197,7 +197,7 @@ async function run() {
   $('amount').value = '20';
   await addTransaction({ preventDefault() {} });
   switchTab('subs');
-  check('B2 edited payment still counted', status('ค่ารถ') === '✅ วันนี้บันทึกแล้ว 2 ครั้ง (฿35)', status('ค่ารถ'));
+  check('B2 edited payment still counted', status('ค่ารถ') === 'วันนี้บันทึกแล้ว 2 ครั้ง (฿35)', status('ค่ารถ'));
 
   // offline: write is queued locally (promise hangs) but the form must not wait for it
   Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
@@ -321,7 +321,7 @@ async function run() {
   $('sub-title').value = 'Netflix Premium';
   $('sub-form').requestSubmit(); await sleep(50);
   check('F2 legacy payment got subId in Firestore', legacyId && __db.transactions[legacyId].subId === 's1', legacyId && __db.transactions[legacyId]);
-  check('F2 renamed bill still paid', status('Netflix Premium') === '✅ จ่ายแล้วเดือนนี้ (02/01)', status('Netflix Premium'));
+  check('F2 renamed bill still paid', status('Netflix Premium') === 'จ่ายแล้วเดือนนี้ (02/01)', status('Netflix Premium'));
   check('F2 description untouched', __db.transactions[legacyId]?.description === 'บิลประจำ: <i>Netflix</i>', __db.transactions[legacyId]);
   // F1 bill note: saved, shown escaped on card, loaded into edit form, cleared on reset
   editSubscription('s2');
@@ -388,6 +388,17 @@ async function run() {
   document.querySelector('[data-theme-pref="dark"]').click();
   check('NAV3 theme switch works + pressed state', document.documentElement.dataset.theme === 'dark' && document.querySelector('[data-theme-pref="dark"]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-theme-pref="system"]').getAttribute('aria-pressed') === 'false', document.documentElement.dataset.theme);
   setTheme('system'); switchTab('overview');
+
+  // E no emoji on screen, no tiny text
+  const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}\u{2B00}-\u{2BFF}\u{25B2}\u{25BC}]/u;
+  for (const t of ['overview', 'subs', 'calendar', 'record', 'search']) {
+    switchTab(t);
+    check('E1 no emoji in tab ' + t, !EMOJI.test($('tab-' + t).innerText), $('tab-' + t).innerText.match(EMOJI));
+  }
+  const chromeTxt = $('app-nav').innerText + $('login-overlay').innerText + $('wallet-modal').innerText + $('cat-modal').innerText;
+  check('E2 no emoji in nav/login/modals', !EMOJI.test(chromeTxt), chromeTxt.match(EMOJI));
+  check('E3 no tiny text left', !document.querySelector('[class*="text-[10px]"],[class*="text-[11px]"]'), document.querySelector('[class*="text-[10px]"],[class*="text-[11px]"]')?.outerHTML.slice(0, 120));
+  switchTab('overview');
 
   // B3 logout: cancel does nothing; confirm signs out and reloads (checked after reload, see top of file)
   switchTab('overview');
