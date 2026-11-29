@@ -9,6 +9,8 @@ const store = window.__db = {
     t6: { type: 'savings', category: 'Laptop',         amount: 5000,  date: '2026-01-16', description: '', wallet: 'Kplus', toWallet: '' },
     t7: { type: 'expense', category: 'MedFromSavings', amount: 700,   date: '2026-01-20', description: '', wallet: 'Kplus', toWallet: '' },
     t8: { type: 'expense', category: 'Groceries',      amount: 999,   date: '2025-01-10', description: '', wallet: 'Kplus', toWallet: '' },
+    // REC5: legacy row without wallet (= Kplus); amount 0 so no totals change
+    t11: { type: 'expense', category: 'Groceries', amount: 0, date: '2023-06-15', description: 'legacy no wallet', toWallet: '' },
     // A8: legacy Google Sheets row stored as ISO with time; local midnight 31 Dec 2025 (= 2025-12-30T17:00Z in Thailand)
     // soft-deleted on another device: must never show up
     t10: { type: 'expense', category: 'Groceries', amount: 12345, date: '2026-01-10', description: 'deleted', wallet: 'Kplus', toWallet: '', deleted: true, updatedAt: 5 },

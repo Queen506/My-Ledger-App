@@ -92,6 +92,18 @@
     .side-nav .nav-btn.nav-new, .side-nav .nav-btn.nav-new.nav-on { background: rgb(var(--mint-rgb)); color: rgb(var(--on-mint-rgb)); }
     [data-theme-pref][aria-pressed="true"] { background: rgb(var(--raise-rgb)); color: rgb(var(--ink-rgb)); }
     :focus-visible { outline: 2px solid rgb(var(--mint-rgb)); outline-offset: 2px; }
+    /* หน้าจดรายการ */
+    .type-btn { padding: .5rem 1rem; min-height: 40px; border-radius: 999px; background: rgb(var(--surface-rgb)); color: rgb(var(--muted-rgb)); font-size: .92rem; }
+    .type-btn[aria-pressed="true"] { background: rgb(var(--ink-rgb)); color: rgb(var(--bg-rgb)); font-weight: 600; }
+    .rec-rows > * + * { border-top: 1px solid rgb(var(--line-rgb)); }
+    .rec-row { display: flex; width: 100%; align-items: center; gap: .75rem; min-height: 52px; text-align: left; }
+    .rec-k { width: 4.5rem; flex: none; color: rgb(var(--muted-rgb)); font-size: .92rem; }
+    .rec-v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: rgb(var(--ink-rgb)); }
+    .chip { padding: .4rem .85rem; min-height: 38px; border-radius: 999px; border: 1px solid rgb(var(--line-rgb)); font-size: .88rem; color: rgb(var(--ink-rgb)); }
+    .chip[aria-pressed="true"] { border-color: rgb(var(--mint-rgb)); background: rgb(var(--mint-rgb) / .12); color: rgb(var(--mint-rgb)); font-weight: 600; }
+    .pick { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; min-height: 48px; padding: 0 .75rem; border-radius: .75rem; text-align: left; color: rgb(var(--ink-rgb)); }
+    .pick:hover { background: rgb(var(--raise-rgb)); }
+    .pick[aria-selected="true"] { background: rgb(var(--mint-rgb) / .12); color: rgb(var(--mint-rgb)); font-weight: 600; }
     /* ภาพรวม */
     .ov-grid { display: flex; flex-direction: column; gap: 1.25rem; }
     .ov-h { font-size: 1.02rem; font-weight: 600; margin-bottom: .5rem; color: rgb(var(--ink-rgb)); }
@@ -493,68 +505,64 @@
     </div>
     </div>
 
-    <!-- ================= TAB 3: บันทึกปกติ (RECORD) ================= -->
-    <div id="tab-record" class="tab-content p-4 hidden md:max-w-xl md:mx-auto md:p-6">
-        <h1 class="text-xl font-bold text-ink text-center mb-6" id="record-title">บันทึกรายการ</h1>
+    <!-- ================= TAB 3: จดรายการ (RECORD) ================= -->
+    <div id="tab-record" class="tab-content px-4 pt-2 pb-6 hidden md:max-w-[480px] md:mx-auto md:pt-8">
+        <form id="transaction-form">
+            <div class="flex items-center justify-between min-h-[44px]">
+                <button type="button" id="cancel-btn" onclick="resetFormState(); switchTab('search');" class="hidden text-muted min-h-[40px] pr-2">ยกเลิก</button>
+                <h1 id="record-title" class="flex-1 text-center text-lg font-semibold text-ink">บันทึกรายการ</h1>
+                <span class="w-12" aria-hidden="true"></span>
+            </div>
+            <p id="form-subtitle" class="sr-only">บันทึกรายการใหม่</p>
 
-        <div class="bg-surface p-5 md:p-8 rounded-3xl border border-line">
-            <h2 id="form-subtitle" class="text-center text-sm font-bold text-ink mb-5 flex items-center justify-center gap-2">บันทึกรายการใหม่</h2>
-            
-            <form id="transaction-form" class="space-y-4">
-              <!-- ฟิลด์สำหรับ: กระเป๋าเงินต้นทาง -->
-<div id="wallet-group">
-    <label id="wallet-label" class="block text-xs font-semibold text-muted mb-1">กระเป๋าเงิน / จ่ายจาก</label>
-    <select id="wallet" required class="w-full px-4 py-3 bg-bg border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint"></select>
-</div>
+            <!-- จำนวนเงิน -->
+            <label for="amount" class="block text-center text-sm text-muted pt-4">จำนวนเงิน</label>
+            <div class="flex items-baseline justify-center gap-1 pb-4">
+                <span class="text-2xl text-muted">฿</span>
+                <input type="number" id="amount" required min="0" step="0.01" inputmode="decimal" placeholder="0" style="field-sizing: content; min-width: 1.5ch" class="max-w-[11ch] bg-transparent text-center text-5xl font-semibold num text-ink outline-none rounded-xl placeholder:text-muted/50">
+            </div>
 
-<!-- ฟิลด์สำหรับ: กระเป๋าเงินปลายทาง (ซ่อนไว้ จะแสดงเมื่อเลือก 'โอนเงิน') -->
-<div id="to-wallet-group" class="hidden mt-4">
-    <label class="block text-xs font-semibold text-mint mb-1">โอนไปยังกระเป๋าเงิน</label>
-    <select id="to-wallet" class="w-full px-4 py-3 bg-mint/10 border border-mint/30 rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint"></select>
-</div>
+            <!-- ประเภท: ปุ่มตั้งค่า <select id="type"> ตัวเดิม -->
+            <div class="flex justify-center gap-1.5 flex-wrap mb-2" role="group" aria-label="ประเภท">
+                <button type="button" data-type-btn="expense" onclick="setRecordType('expense')" class="type-btn">รายจ่าย</button>
+                <button type="button" data-type-btn="income" onclick="setRecordType('income')" class="type-btn">รายรับ</button>
+                <button type="button" data-type-btn="savings" onclick="setRecordType('savings')" class="type-btn">เงินออม</button>
+                <button type="button" data-type-btn="more" onclick="toggleTypeMore()" class="type-btn inline-flex items-center gap-1"><span id="type-more-label">อื่น ๆ</span><svg class="ic ic-sm"><use href="#i-down"/></svg></button>
+            </div>
+            <div id="type-more" class="hidden flex justify-center gap-1.5 mb-2">
+                <button type="button" data-type-btn="refund" onclick="setRecordType('refund')" class="type-btn">คืนเงิน</button>
+                <button type="button" data-type-btn="transfer" onclick="setRecordType('transfer')" class="type-btn">โอนข้ามกระเป๋า</button>
+            </div>
+            <select id="type" required class="sr-only" tabindex="-1" aria-hidden="true">
+                <option value="expense">รายจ่าย</option>
+                <option value="income">รายรับ</option>
+                <option value="savings">เงินออม</option>
+                <option value="refund">คืนเงิน (Refund)</option>
+                <option value="transfer">โอนเงินข้ามกระเป๋า</option>
+            </select>
+
+            <!-- แถวให้แตะ -->
+            <div class="bg-surface rounded-2xl px-4 mt-4 mb-4 rec-rows">
                 <div>
-                    <label class="block text-xs font-semibold text-muted mb-1">ประเภท</label>
-                    <select id="type" required class="w-full px-4 py-3 bg-bg border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint transition-shadow">
-                        <option value="expense">รายจ่าย</option>
-                        <option value="income">รายรับ</option>
-                        <option value="savings">เงินออม</option>
-                        <option value="refund">คืนเงิน (Refund)</option>
-                        <option value="transfer">โอนเงินข้ามกระเป๋า</option>
-                    </select>
+                    <button type="button" data-row="category" onclick="openPicker('category')" class="rec-row"><span class="rec-k">หมวด</span><span class="rec-v" data-row-val></span><svg class="ic ic-sm text-muted"><use href="#i-right"/></svg></button>
+                    <select id="category" required class="sr-only" tabindex="-1" aria-hidden="true"></select>
                 </div>
-                
-                <div>
-                    <label class="block text-xs font-semibold text-muted mb-1">หมวดหมู่</label>
-                    <select id="category" required class="w-full px-4 py-3 bg-bg border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint transition-shadow">
-                    </select>
-                    <button type="button" onclick="openCategoryManager(document.getElementById('type').value)" class="mt-1.5 text-xs text-mint hover:underline">จัดการหมวดหมู่</button>
+                <div id="wallet-group">
+                    <button type="button" data-row="wallet" onclick="openPicker('wallet')" class="rec-row"><span id="wallet-label" class="rec-k">จ่ายจาก</span><span class="rec-v" data-row-val></span><svg class="ic ic-sm text-muted"><use href="#i-right"/></svg></button>
+                    <select id="wallet" required class="sr-only" tabindex="-1" aria-hidden="true"></select>
                 </div>
+                <div id="to-wallet-group" class="hidden">
+                    <button type="button" data-row="to-wallet" onclick="openPicker('to-wallet')" class="rec-row"><span class="rec-k">โอนไปยัง</span><span class="rec-v" data-row-val></span><svg class="ic ic-sm text-muted"><use href="#i-right"/></svg></button>
+                    <select id="to-wallet" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+                </div>
+                <label class="rec-row"><span class="rec-k">วันที่</span><input type="date" id="date" required class="flex-1 min-w-0 bg-transparent text-ink outline-none"></label>
+                <label class="rec-row"><span class="rec-k">หมายเหตุ</span><input type="text" id="description" placeholder="เช่น ข้าวเย็น" class="flex-1 min-w-0 bg-transparent text-ink outline-none placeholder:text-muted"></label>
+            </div>
 
-                <div>
-                    <label class="block text-xs font-semibold text-muted mb-1">จำนวนเงิน (บาท)</label>
-                    <input type="number" id="amount" required min="0" step="0.01" placeholder="0.00" class="w-full px-4 py-3 bg-bg border border-line rounded-xl text-lg font-bold text-mint outline-none focus:ring-2 focus:ring-mint transition-shadow text-right">
-                </div>
+            <div id="freq-cats" class="flex flex-wrap gap-2 mb-5" aria-label="หมวดที่ใช้บ่อย"></div>
 
-                <div>
-                    <label class="block text-xs font-semibold text-muted mb-1">วันที่</label>
-                    <input type="date" id="date" required class="w-full px-4 py-3 bg-bg border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint transition-shadow">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-muted mb-1">หมายเหตุ</label>
-                    <input type="text" id="description" placeholder="รายละเอียดเพิ่มเติม..." class="w-full px-4 py-3 bg-bg border border-line rounded-xl text-sm outline-none focus:ring-2 focus:ring-mint transition-shadow">
-                </div>
-
-                <div class="pt-4 flex gap-2 w-full">
-                    <button type="button" id="cancel-btn" onclick="resetFormState(); switchTab('search');" class="hidden flex-1 bg-raise hover:bg-raise text-ink font-bold py-3.5 rounded-xl transition-colors text-sm">
-                        ยกเลิก
-                    </button>
-                    <button type="submit" id="submit-btn" class="flex-1 bg-mint hover:bg-mint/90 text-sky font-bold py-3.5 rounded-xl transition-colors text-sm w-full">
-                        บันทึกข้อมูล
-                    </button>
-                </div>
-            </form>
-        </div>
+            <button type="submit" id="submit-btn" class="w-full bg-mint hover:bg-mint/90 text-on-mint font-semibold rounded-2xl min-h-[52px] text-base">บันทึกข้อมูล</button>
+        </form>
     </div>
 
     <!-- ================= TAB 4: ค้นหา (SEARCH) ================= -->
@@ -770,6 +778,18 @@
             </select>
             <button type="button" onclick="addCategoryFromModal()" class="px-4 py-2 bg-mint hover:bg-mint text-on-mint rounded-xl text-sm font-bold">เพิ่ม</button>
         </div>
+    </div>
+</div>
+
+<!-- แผ่นเลือก (หมวด / กระเป๋า) ใช้ร่วมกัน: ดึงตัวเลือกจาก <select> เดิม แล้วเขียนค่ากลับ -->
+<div id="picker-sheet" class="fixed inset-0 bg-black/40 z-[9000] flex items-end md:items-center justify-center hidden" onclick="if(event.target===this) closePicker()">
+    <div class="bg-surface w-full max-w-md rounded-t-3xl md:rounded-3xl p-4 max-h-[75vh] overflow-y-auto" style="padding-bottom: max(1rem, env(safe-area-inset-bottom))">
+        <div class="flex justify-between items-center mb-2 px-1">
+            <h3 id="picker-title" class="font-semibold text-ink"></h3>
+            <button type="button" onclick="closePicker()" class="w-9 h-9 rounded-full bg-raise text-muted grid place-items-center" aria-label="ปิด"><svg class="ic ic-sm"><use href="#i-x"/></svg></button>
+        </div>
+        <div id="picker-list" class="grid gap-0.5"></div>
+        <div id="picker-foot" class="mt-2"></div>
     </div>
 </div>
 

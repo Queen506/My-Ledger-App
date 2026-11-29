@@ -1662,6 +1662,78 @@ window.switchTab = function(tabName) {
     if(tabName === 'calendar') renderCalendar(); 
 }
 
+// ===== หน้าจดรายการ: ปุ่มประเภท + แผ่นเลือก (เขียนค่ากลับเข้า <select> เดิม แล้วสั่ง change) =====
+const TYPE_LABELS = { refund: 'คืนเงิน', transfer: 'โอนข้ามกระเป๋า' };
+window.setRecordType = function(type) {
+    const sel = document.getElementById('type');
+    sel.value = type;
+    sel.dispatchEvent(new Event('change')); // populateCategoryDropdown -> syncRecordRows
+    if (!TYPE_LABELS[type]) document.getElementById('type-more').classList.add('hidden');
+    syncRecordRows();
+};
+window.toggleTypeMore = function() {
+    document.getElementById('type-more').classList.toggle('hidden');
+};
+// หมวดที่ใช้บ่อย: นับรายการประเภทนี้ในช่วง days วันล่าสุด มากไปน้อย (เท่ากันเรียงตามชื่อ) เฉพาะหมวดที่ยังมีอยู่
+window.frequentCategories = function(type, days = 60, n = 4) {
+    const d = new Date(); d.setDate(d.getDate() - days);
+    const cutoff = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const count = {};
+    allTransactions.forEach(t => {
+        if (t.type === type && txDay(t) >= cutoff) count[t.category] = (count[t.category] || 0) + 1;
+    });
+    return Object.keys(count)
+        .filter(c => (categories[type] || []).includes(c))
+        .sort((a, b) => count[b] - count[a] || a.localeCompare(b))
+        .slice(0, n);
+};
+function syncRecordRows() {
+    const type = document.getElementById('type').value;
+    document.querySelectorAll('[data-type-btn]').forEach(b => {
+        const t = b.dataset.typeBtn;
+        b.setAttribute('aria-pressed', String(t === type || (t === 'more' && !!TYPE_LABELS[type])));
+    });
+    const moreLbl = document.getElementById('type-more-label');
+    if (moreLbl) moreLbl.textContent = TYPE_LABELS[type] || 'อื่น ๆ';
+    document.querySelectorAll('[data-row]').forEach(row => {
+        const sel = document.getElementById(row.dataset.row);
+        row.querySelector('[data-row-val]').textContent = sel?.selectedOptions[0]?.text || 'เลือก';
+    });
+    const box = document.getElementById('freq-cats');
+    if (!box) return;
+    const cat = document.getElementById('category').value;
+    const freq = type === 'transfer' ? [] : frequentCategories(type);
+    box.innerHTML = freq.map(c => `<button type="button" class="chip" data-freq="${escHtml(c)}" aria-pressed="${c === cat}" onclick="pickCategory(this.dataset.freq)">${escHtml(c)}</button>`).join('');
+}
+const PICKER_TITLES = { category: 'เลือกหมวด', wallet: 'เลือกกระเป๋าเงิน', 'to-wallet': 'โอนไปยังกระเป๋า' };
+let pickerFor = null;
+window.openPicker = function(selectId) {
+    pickerFor = selectId;
+    const sel = document.getElementById(selectId);
+    document.getElementById('picker-title').textContent = selectId === 'wallet' && document.getElementById('type').value === 'transfer' ? 'โอนจากกระเป๋า' : PICKER_TITLES[selectId];
+    document.getElementById('picker-list').innerHTML = [...sel.options].filter(o => !o.disabled).map(o => `
+        <button type="button" class="pick" role="option" data-pick="${escHtml(o.value)}" aria-selected="${o.value === sel.value}" onclick="pickValue(this.dataset.pick)">
+            <span class="truncate">${escHtml(o.text)}</span>${o.value === sel.value ? '<svg class="ic ic-sm"><use href="#i-check"/></svg>' : ''}
+        </button>`).join('');
+    document.getElementById('picker-foot').innerHTML = selectId === 'category'
+        ? `<button type="button" class="w-full min-h-[44px] text-sm text-mint font-medium" onclick="closePicker(); openCategoryManager(document.getElementById('type').value)">จัดการหมวดหมู่</button>`
+        : `<button type="button" class="w-full min-h-[44px] text-sm text-mint font-medium" onclick="closePicker(); openWalletManager()">จัดการกระเป๋าเงิน</button>`;
+    document.getElementById('picker-sheet').classList.remove('hidden');
+};
+window.closePicker = function() {
+    document.getElementById('picker-sheet').classList.add('hidden');
+};
+window.pickValue = function(value) {
+    const sel = document.getElementById(pickerFor);
+    if (sel) { sel.value = value; sel.dispatchEvent(new Event('change')); }
+    closePicker();
+    syncRecordRows();
+};
+window.pickCategory = function(value) {
+    pickerFor = 'category';
+    pickValue(value);
+};
+
 window.resetFormState = function() { 
     document.getElementById('transaction-form').reset();
     document.getElementById('date').value = todayString();
@@ -1672,8 +1744,9 @@ window.resetFormState = function() {
     const btn = document.getElementById('submit-btn');
     btn.textContent = 'บันทึกข้อมูล';
     btn.disabled = false;
-    btn.classList.add('bg-mint', 'hover:bg-mint/90', 'text-sky');
-    btn.classList.remove('bg-sand', 'hover:bg-sand', 'text-on-mint');
+    btn.classList.add('bg-mint', 'hover:bg-mint/90');
+    btn.classList.remove('bg-sand', 'hover:bg-sand/90');
+    document.getElementById('type-more').classList.add('hidden');
     
     document.getElementById('cancel-btn').classList.add('hidden');
     document.getElementById('record-title').textContent = 'บันทึกรายการ';
@@ -1685,6 +1758,7 @@ window.resetFormState = function() {
     refreshWalletSelects(); // เอาตัวเลือก "(ลบแล้ว)" ที่เพิ่มตอนแก้ไขออก
     document.getElementById('wallet').value = defaultWallet();
     document.getElementById('to-wallet').value = defaultWallet();
+    syncRecordRows();
 }
 
 window.editItem = function(id) { 
@@ -1711,8 +1785,8 @@ window.editItem = function(id) {
         const btn = document.getElementById('submit-btn');
         btn.textContent = 'บันทึกการแก้ไข';
         btn.classList.replace('bg-mint', 'bg-sand');
-        btn.classList.replace('hover:bg-mint/90', 'hover:bg-sand');
-        btn.classList.replace('text-sky', 'text-on-mint');
+        btn.classList.replace('hover:bg-mint/90', 'hover:bg-sand/90');
+        syncRecordRows();
 
         document.getElementById('cancel-btn').classList.remove('hidden');
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2163,7 +2237,8 @@ function populateCategoryDropdown(preselectedCategory = null) {
     catSelect.parentElement.classList.toggle('hidden', isTransfer);
     catSelect.required = !isTransfer;
     document.getElementById('to-wallet-group').classList.toggle('hidden', !isTransfer);
-    document.getElementById('wallet-label').textContent = isTransfer ? 'โอนจากกระเป๋าเงิน' : 'กระเป๋าเงิน / จ่ายจาก';
+    document.getElementById('wallet-label').textContent = isTransfer ? 'โอนจาก' : 'จ่ายจาก';
+    syncRecordRows();
 }
 
 function populateSubCategoryDropdown(preselectedCategory = null) {

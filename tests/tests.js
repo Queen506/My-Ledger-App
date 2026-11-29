@@ -20,6 +20,9 @@ async function run() {
   resetFormState();
   check('A3 date after resetFormState = 2026-01-31', $('date').value === '2026-01-31', $('date').value);
 
+  // REC4 frequent categories (checked before other tests add rows): last 60 days of expenses, most used first, ties by name
+  check('REC4 frequent cats from last 60 days', JSON.stringify(frequentCategories('expense')) === JSON.stringify(['Groceries', 'MedFromSavings', 'Shopping']), frequentCategories('expense'));
+
   // A5 dashboard
   check('A5 dashboard income 30000', num('dash-income') === 30000, num('dash-income'));
   check('A5 dashboard expense 1300', num('dash-expense') === 1300, num('dash-expense'));
@@ -394,6 +397,27 @@ async function run() {
   const expDs = __yearlyDatasets().find(d => d.label === 'รายจ่าย');
   check('DK1 yearly expense bars highlight selected month (Jan)', Array.isArray(expDs?.backgroundColor) && expDs.backgroundColor[0] !== expDs.backgroundColor[1] && new Set(expDs.backgroundColor.slice(1)).size === 1, expDs?.backgroundColor);
   check('no JS errors (OV)', __errors.length === 0, __errors);
+
+  // REC record form: type buttons + picker sheets write back into the original selects
+  switchTab('record'); resetFormState();
+  setRecordType('income');
+  check('REC1 type button sets select + repopulates', $('type').value === 'income' && [...$('category').options].some(o => o.value === 'Salary') && ![...$('category').options].some(o => o.value === 'Groceries') && document.querySelector('[data-type-btn="income"]').getAttribute('aria-pressed') === 'true', $('type').value);
+  setRecordType('expense'); openPicker('category');
+  const picks = [...document.querySelectorAll('#picker-sheet [data-pick]')].map(b => b.dataset.pick);
+  check('REC2 picker mirrors select options', picks.length > 1 && picks.join() === [...$('category').options].filter(o => !o.disabled).map(o => o.value).join() && !$('picker-sheet').classList.contains('hidden'), picks);
+  pickValue(picks[1]);
+  check('REC3 pick writes back + row text + closes', $('category').value === picks[1] && document.querySelector('[data-row="category"]').textContent.includes(picks[1]) && $('picker-sheet').classList.contains('hidden'), [$('category').value, document.querySelector('[data-row="category"]').textContent]);
+  editItem('t11');
+  check('REC5 legacy no-wallet row shows Kplus', $('wallet').value === 'Kplus' && document.querySelector('[data-row="wallet"]').textContent.includes('Kplus'), document.querySelector('[data-row="wallet"]').textContent);
+  resetFormState();
+  setRecordType('transfer');
+  check('REC6 transfer shows to-wallet row, hides category, "more" pressed', !document.querySelector('[data-row="to-wallet"]').closest('.hidden') && !!document.querySelector('[data-row="category"]').closest('.hidden') && document.querySelector('[data-type-btn="more"]').getAttribute('aria-pressed') === 'true', null);
+  setRecordType('expense');
+  const chip = document.querySelector('#freq-cats [data-freq]');
+  chip?.click();
+  check('REC7 frequent chip sets category', !!chip && $('category').value === chip.dataset.freq, chip?.dataset.freq);
+  resetFormState(); switchTab('overview');
+  check('no JS errors (REC)', __errors.length === 0, __errors);
 
   // TH theme switch (light/dark/system), tokens + chart colors follow
   setTheme('dark');
