@@ -3,8 +3,8 @@
   "short_name": "รายรับรายจ่าย",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#4f46e5",
+  "background_color": "#161B1D",
+  "theme_color": "#161B1D",
   "icons": [
     { "src": "https://i.postimg.cc/SsLHvc2d/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "https://i.postimg.cc/WzBpwMQk/icon-512.png", "sizes": "512x512", "type": "image/png" }

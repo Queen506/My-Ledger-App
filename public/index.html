@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="https://i.postimg.cc/9zHV7c7L/apple-touch-icon.png">
   
  <!-- Android / ทั่วไป -->
-  <meta name="theme-color" content="#4f46e5">
+  <meta name="theme-color" content="#161B1D">
   <link rel="icon" type="image/png" href="https://i.postimg.cc/WzBpwMQk/icon-512.png">
   <link rel="manifest" href="/manifest.json">
 
@@ -20,17 +20,64 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
 
+  <!-- โทนสี: ตั้งก่อนหน้าแสดง จะได้ไม่กะพริบ (ตามเครื่อง / สว่าง / มืด เก็บใน localStorage 'theme') -->
+  <script>
+    window.applyTheme = function (pref) {
+      var root = document.documentElement;
+      if (pref === 'light' || pref === 'dark') root.dataset.theme = pref; else delete root.dataset.theme;
+      var dark = pref === 'dark' || (pref !== 'light' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.content = dark ? '#161B1D' : '#F3F5F4';
+    };
+    try { applyTheme(localStorage.getItem('theme') || 'system'); } catch (e) { applyTheme('system'); }
+  </script>
+
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // สีทั้งหมดมาจาก CSS variable (ค่า "R G B") ด้านล่าง เพื่อให้สลับโทนได้และใช้ /alpha ได้
+    tailwind.config = {
+      theme: { extend: {
+        colors: Object.fromEntries(['bg', 'side', 'surface', 'raise', 'line', 'ink', 'muted', 'mint', 'sky', 'sand', 'rose', 'on-mint']
+          .map(n => [n, `rgb(var(--${n}-rgb) / <alpha-value>)`])),
+        fontFamily: { sans: ['Anuphan', '"Noto Sans Thai"', 'system-ui', 'sans-serif'] },
+      } },
+    };
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <style>
-    body { 
-        font-family: 'Prompt', sans-serif; 
-        background-color: #f3f4f6;
+    /* โทนสว่าง (ค่าตั้งต้น) */
+    :root {
+      --bg-rgb: 243 245 244; --side-rgb: 233 237 235; --surface-rgb: 255 255 255; --raise-rgb: 230 235 232;
+      --line-rgb: 220 226 223; --ink-rgb: 26 33 36; --muted-rgb: 90 103 98; --mint-rgb: 35 122 86;
+      --sky-rgb: 63 111 168; --sand-rgb: 154 107 23; --rose-rgb: 180 73 58; --on-mint-rgb: 255 255 255;
+      color-scheme: light;
+    }
+    /* โทนมืด: เลือกเอง หรือ "ตามเครื่อง" แล้วเครื่องเป็นโหมดมืด */
+    :root[data-theme="dark"] {
+      --bg-rgb: 22 27 29; --side-rgb: 18 23 26; --surface-rgb: 31 38 41; --raise-rgb: 39 48 52;
+      --line-rgb: 46 56 59; --ink-rgb: 232 237 234; --muted-rgb: 151 164 158; --mint-rgb: 124 199 164;
+      --sky-rgb: 143 180 224; --sand-rgb: 226 184 107; --rose-rgb: 229 138 123; --on-mint-rgb: 16 32 26;
+      color-scheme: dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg-rgb: 22 27 29; --side-rgb: 18 23 26; --surface-rgb: 31 38 41; --raise-rgb: 39 48 52;
+        --line-rgb: 46 56 59; --ink-rgb: 232 237 234; --muted-rgb: 151 164 158; --mint-rgb: 124 199 164;
+        --sky-rgb: 143 180 224; --sand-rgb: 226 184 107; --rose-rgb: 229 138 123; --on-mint-rgb: 16 32 26;
+        color-scheme: dark;
+      }
+    }
+    body {
+        font-family: 'Anuphan', 'Noto Sans Thai', system-ui, sans-serif;
+        background-color: rgb(var(--bg-rgb));
+        color: rgb(var(--ink-rgb));
         margin: 0;
         padding: 0;
     }
+    .num { font-variant-numeric: tabular-nums; }
+    ::selection { background: rgb(var(--mint-rgb) / .35); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     /* เมนูที่เลือกอยู่ (JS สลับสีตัวอักษรอยู่แล้ว ใช้ :has() ต่อยอดเป็นพื้นหลัง/ขยายไอคอน) */

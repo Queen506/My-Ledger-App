@@ -365,6 +365,20 @@ async function run() {
   resetFormState();
   check('no JS errors (A8)', __errors.length === 0, __errors);
 
+  // TH theme switch (light/dark/system), tokens + chart colors follow
+  setTheme('dark');
+  check('TH1 dark sets data-theme + stored', document.documentElement.dataset.theme === 'dark' && localStorage.getItem('theme') === 'dark', [document.documentElement.dataset.theme, localStorage.getItem('theme')]);
+  check('TH2 dark bg token', getComputedStyle(document.body).backgroundColor === 'rgb(22, 27, 29)', getComputedStyle(document.body).backgroundColor);
+  check('TH3 chart colors follow theme', Chart.defaults.color === 'rgb(151 164 158)', Chart.defaults.color);
+  setTheme('light');
+  check('TH4 light bg token + meta', getComputedStyle(document.body).backgroundColor === 'rgb(243, 245, 244)' && document.querySelector('meta[name="theme-color"]').content === '#F3F5F4', [getComputedStyle(document.body).backgroundColor, document.querySelector('meta[name="theme-color"]').content]);
+  setTheme('system');
+  check('TH5 system removes data-theme', !document.documentElement.dataset.theme && localStorage.getItem('theme') === 'system', document.documentElement.dataset.theme);
+  localStorage.setItem('theme', 'dark'); applyTheme(localStorage.getItem('theme'));
+  check('TH6 stored pref restores on load path', document.documentElement.dataset.theme === 'dark', document.documentElement.dataset.theme);
+  setTheme('system');
+  check('no JS errors (TH)', __errors.length === 0, __errors);
+
   // B3 logout: cancel does nothing; confirm signs out and reloads (checked after reload, see top of file)
   switchTab('overview');
   window.confirm = () => false;

@@ -588,6 +588,38 @@ window.resetSubForm = function() {
 // --- DASHBOARD & UI FUNCTIONS ---
 let dashMode = 'month';
 try { dashMode = localStorage.getItem('dashMode') === 'cycle' ? 'cycle' : 'month'; } catch (e) {}
+// ===== โทนสี (ตามเครื่อง / สว่าง / มืด) — applyTheme อยู่ใน <head> ของ index.html =====
+function css(name) {
+    return `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--' + name + '-rgb').trim()})`;
+}
+function applyChartTheme() {
+    if (!window.Chart) return;
+    Chart.defaults.color = css('muted');
+    Chart.defaults.borderColor = css('line');
+    Chart.defaults.font.family = "'Anuphan', 'Noto Sans Thai', system-ui, sans-serif";
+}
+function themePref() {
+    try { return localStorage.getItem('theme') || 'system'; } catch (e) { return 'system'; }
+}
+function syncThemeSwitch() {
+    const pref = themePref();
+    document.querySelectorAll('[data-theme-pref]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themePref === pref)));
+}
+window.setTheme = function(pref) {
+    if (!['system', 'light', 'dark'].includes(pref)) pref = 'system';
+    try { localStorage.setItem('theme', pref); } catch (e) {}
+    applyTheme(pref);
+    applyChartTheme();
+    syncThemeSwitch();
+    if (allTransactions.length > 0) updateDashboardUI();
+};
+applyChartTheme();
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if (themePref() !== 'system') return;
+    applyTheme('system'); applyChartTheme();
+    if (allTransactions.length > 0) updateDashboardUI();
+});
+
 window.setDashMode = function(mode) {
     dashMode = mode === 'cycle' ? 'cycle' : 'month';
     try { localStorage.setItem('dashMode', dashMode); } catch (e) {}
