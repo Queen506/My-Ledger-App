@@ -280,6 +280,8 @@ window.saveBudgetSettings = async function(e) {
     const endDate = document.getElementById('b-end').value;
     if ((startDate && !endDate) || (!startDate && endDate)) { alert('กรุณาระบุวันเริ่มและวันสิ้นสุดของรอบให้ครบ (หรือเว้นว่างทั้งคู่)'); return; }
     if (startDate && endDate && startDate > endDate) { alert('วันเริ่มรอบต้องไม่มากกว่าวันสิ้นสุดรอบครับ'); return; }
+    // กันพิมพ์ปีผิด (เช่น 2027 แทน 2026) ซึ่งทำให้ "เหลืออีก N วัน" เพี้ยน
+    if (startDate && endDate && (Date.parse(endDate) - Date.parse(startDate)) / 86400000 > 62) { alert('รอบงบยาวเกิน 2 เดือน ลองเช็กปีของวันสิ้นสุดอีกครั้งครับ'); return; }
 
     const btn = document.getElementById('budget-save-btn');
     btn.textContent = '...'; btn.disabled = true;
@@ -393,11 +395,14 @@ const formData = {
     wallet: document.getElementById('sub-wallet').value,
     frequency: frequency,
     month: frequency === 'yearly' ? document.getElementById('sub-month').value : '',
-    day: frequency === 'daily' ? '' : document.getElementById('sub-day').value
+    day: frequency === 'daily' ? '' : document.getElementById('sub-day').value,
+    note: document.getElementById('sub-note').value.trim()
 };
 
     try {
         if(editId) {
+            const old = allSubscriptions.find(s => s.id === editId);
+            if (old && old.title !== formData.title) await backfillSubId(old);
             await commit(updateDoc(doc(db, "subscriptions", editId), stamp(formData)));
             const index = allSubscriptions.findIndex(s => s.id === editId);
             if(index > -1) allSubscriptions[index] = { id: editId, ...formData };
@@ -415,6 +420,19 @@ const formData = {
         alert('เกิดข้อผิดพลาด: ' + error.message);
     }
 });
+
+// ก่อนเปลี่ยนชื่อบิล: รายการจ่ายเก่าที่จับคู่ด้วยหมายเหตุ "บิลประจำ: <ชื่อเดิม>" ได้ subId ไป จะได้ยังนับว่าจ่ายแล้ว
+// ถ้ามีบิลอื่นชื่อเดิมซ้ำ ไม่เติม เพราะไม่รู้ว่ารายการเป็นของบิลไหน
+async function backfillSubId(sub) {
+    if (allSubscriptions.some(s => s.id !== sub.id && s.title === sub.title)) return;
+    const txs = allTransactions.filter(t => !t.subId && t.description === `บิลประจำ: ${sub.title}`);
+    for (let i = 0; i < txs.length; i += 400) {
+        const batch = writeBatch(db);
+        txs.slice(i, i + 400).forEach(t => batch.update(doc(db, 'transactions', t.id), stamp({ subId: sub.id })));
+        await commit(batch.commit());
+    }
+    txs.forEach(t => { t.subId = sub.id; });
+}
 
 window.deleteSubscription = async function(id) {
     if(confirm('ยืนยันการลบบิลประจำนี้? (ข้อมูลบัญชีที่เคยบันทึกไปแล้วจะไม่หาย)')) {
@@ -536,6 +554,7 @@ document.getElementById('sub-frequency').value = sub.frequency || 'monthly';
 document.getElementById('sub-month').value = sub.month !== undefined && sub.month !== '' ? sub.month : '0';
 toggleSubFrequencyFields();
 document.getElementById('sub-day').value = sub.day || '';
+document.getElementById('sub-note').value = sub.note || '';
 
     document.getElementById('sub-form-title').textContent = '✏️ แก้ไขบิลประจำ';
     const form = document.getElementById('sub-form');
@@ -1594,6 +1613,7 @@ function renderSubscriptions() {
                     <div class="font-bold text-slate-800 text-sm">${icon} ${escHtml(sub.title)}</div>
                     <div class="text-[10px] text-slate-500 mt-0.5">หมวดหมู่: ${escHtml(sub.category)} • ${getSubScheduleText(sub)}</div>
 <div class="text-[10px] text-slate-400">กระเป๋า: ${walletLabel(sub.wallet || 'Kplus')}</div>
+                    ${sub.note ? `<div class="text-[10px] text-slate-500 mt-0.5 break-words" data-sub-note>📝 ${escHtml(sub.note)}</div>` : ''}
                     <div class="text-[10px] font-semibold mt-0.5" data-sub-status>${status}</div>
                 </div>
                 <div class="font-bold ${amountColor}">฿${formatMoney(sub.amount)}</div>

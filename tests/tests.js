@@ -315,6 +315,26 @@ async function run() {
   editSubscription('s2');
   resetSubForm();
   check('B5 sub form reset has only active wallets', !opts('sub-wallet').includes(newKey), opts('sub-wallet'));
+  // F2 renaming a bill backfills subId on old description-matched payments
+  const legacyId = Object.entries(__db.transactions).find(([, t]) => t.description === 'บิลประจำ: <i>Netflix</i>' && !t.subId)?.[0];
+  editSubscription('s1');
+  $('sub-title').value = 'Netflix Premium';
+  $('sub-form').requestSubmit(); await sleep(50);
+  check('F2 legacy payment got subId in Firestore', legacyId && __db.transactions[legacyId].subId === 's1', legacyId && __db.transactions[legacyId]);
+  check('F2 renamed bill still paid', status('Netflix Premium') === '✅ จ่ายแล้วเดือนนี้ (02/01)', status('Netflix Premium'));
+  check('F2 description untouched', __db.transactions[legacyId]?.description === 'บิลประจำ: <i>Netflix</i>', __db.transactions[legacyId]);
+  // F1 bill note: saved, shown escaped on card, loaded into edit form, cleared on reset
+  editSubscription('s2');
+  $('sub-note').value = '  <b>ไป-กลับ</b>  ';
+  $('sub-form').requestSubmit(); await sleep(50);
+  const noteEl = card('ค่ารถ')?.querySelector('[data-sub-note]');
+  check('F1 note saved trimmed', __db.subscriptions.s2.note === '<b>ไป-กลับ</b>', __db.subscriptions.s2);
+  check('F1 note shown escaped', noteEl?.textContent.includes('<b>ไป-กลับ</b>') && !noteEl.querySelector('b'), noteEl?.innerHTML);
+  check('F1 no note -> no note line', !card('Netflix')?.querySelector('[data-sub-note]'), null);
+  editSubscription('s2');
+  check('F1 edit loads note', $('sub-note').value === '<b>ไป-กลับ</b>', $('sub-note').value);
+  resetSubForm();
+  check('F1 reset clears note', $('sub-note').value === '', $('sub-note').value);
   // D2 reorder wallets
   switchTab('overview'); openWalletManager();
   const rowBtn = (label, act) => [...$('wallet-list').children].find(r => r.textContent.includes(label)).querySelector(`[data-action="${act}"]`);
