@@ -6,11 +6,11 @@
 - งานทั้งหมด (รวม F1, F2 และตัวกันตั้งรอบงบยาวเกิน 62 วัน) **merge เข้า `main` + push + deploy แล้ว** (2026-11-29, `4e8c630`) ลบ branch `my_new_branch` แล้ว
 - Firestore rules ใหม่ (เฉพาะ uid เจ้าของ) deploy แล้วและใช้งานอยู่
 - ทดสอบด้วย headless Chrome + Firebase จำลอง ผ่าน 145/145 ข้อ (รวม F1, F2) และดูหน้าจอกว้าง 390px แล้ว
-- **หน้าตาใหม่แบบ B "ซองงบ" (มืด/สว่าง สลับได้) ทำเสร็จบน branch `ui-redesign` ยังไม่ merge และยังไม่ deploy** (2026-11-29) เทสต์ผ่าน 184/184 ข้อ ดูด้วยตาที่ 375px และ 1280px ทั้งสองโทนแล้ว
+- **หน้าตาใหม่แบบ B "ซองงบ" (มืด/สว่าง สลับได้) merge เข้า `main` + deploy แล้ว (ยังไม่ push)** (2026-11-29) เทสต์ผ่าน 184/184 ข้อ ดูด้วยตาที่ 375px และ 1280px ทั้งสองโทนแล้ว
 
 ## ทำเสร็จแล้ว
 
-### หน้าตาใหม่ (G1) — branch `ui-redesign`
+### หน้าตาใหม่ (G1) — deploy แล้ว 2026-11-29
 - เอกสารออกแบบ `docs/superpowers/specs/2026-11-29-ui-redesign-design.md` แผน `docs/superpowers/plans/2026-11-29-ui-redesign.md`
 - สีทั้งหมดเป็น token (CSS variable ค่า `R G B`) ผูกเข้า Tailwind ผ่าน `tailwind.config` ใน `index.html` ใช้ class `bg-surface text-ink text-muted text-mint text-rose text-sand text-sky border-line ...`
 - ปุ่มสลับโทน ตามเครื่อง/สว่าง/มืด (`setTheme`, เก็บใน localStorage `theme`, `applyTheme` อยู่ใน `<head>` กันกะพริบ) อยู่ในเมนูตัวเลือก (มือถือ) และแถบซ้าย (คอม)
