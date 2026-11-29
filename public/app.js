@@ -1585,7 +1585,7 @@ document.getElementById('cal-sum-sav').textContent = formatNumberShort(mSav);
         html += `
         <div onclick="window.openDayDetail(${year}, ${month}, ${day})" class="h-[72px] p-1 rounded-lg cursor-pointer hover:bg-bg ${isToday ? 'ring-2 ring-mint' : ''} flex flex-col">
             <div class="text-xs font-bold ${numColor} px-0.5">${day}</div>
-            <div class="flex-1 flex flex-col justify-end items-end text-[9px] leading-tight font-semibold px-0.5">
+            <div class="flex-1 flex flex-col justify-end items-end text-xs leading-tight font-semibold px-0.5">
                 ${lines}
             </div>
         </div>`;
@@ -1804,7 +1804,7 @@ function renderSubscriptions() {
     }
 
     container.innerHTML = allSubscriptions.map(sub => {
-        let amountColor = 'text-rose';
+        let amountColor = 'text-ink';
         if (sub.type === 'income') { amountColor = 'text-mint'; }
         else if (sub.type === 'savings') { amountColor = 'text-sky'; }
 
@@ -1812,11 +1812,11 @@ function renderSubscriptions() {
         const f = sub.frequency || 'monthly';
         let status;
         if (f === 'daily') status = paid.length
-            ? `<span class="text-mint">วันนี้บันทึกแล้ว ${paid.length} ครั้ง (฿${formatMoney(paid.reduce((s, t) => s + parseFloat(t.amount), 0))})</span>`
-            : '<span class="text-muted">วันนี้ยังไม่ได้บันทึก</span>';
+            ? `<span class="badge badge-ok">วันนี้บันทึกแล้ว ${paid.length} ครั้ง (฿${formatMoney(paid.reduce((s, t) => s + parseFloat(t.amount), 0))})</span>`
+            : '<span class="badge">วันนี้ยังไม่ได้บันทึก</span>';
         else status = paid.length
-            ? `<span class="text-mint">จ่ายแล้ว${f === 'yearly' ? 'ปีนี้' : 'เดือนนี้'} (${txDay(paid[0]).substring(8, 10)}/${txDay(paid[0]).substring(5, 7)})</span>`
-            : `<span class="text-sand">ยังไม่จ่าย${f === 'yearly' ? 'ปีนี้' : 'เดือนนี้'}</span>`;
+            ? `<span class="badge badge-ok">จ่ายแล้ว${f === 'yearly' ? 'ปีนี้' : 'เดือนนี้'} (${txDay(paid[0]).substring(8, 10)}/${txDay(paid[0]).substring(5, 7)})</span>`
+            : `<span class="badge badge-warn">ยังไม่จ่าย${f === 'yearly' ? 'ปีนี้' : 'เดือนนี้'}</span>`;
 
         return `
         <div class="p-4 bg-surface rounded-2xl border border-line">
@@ -2327,7 +2327,7 @@ document.getElementById('btn-login').addEventListener('click', async () => {
         await signInWithEmailAndPassword(auth, email, password);
         // สำเร็จ: onAuthStateChanged จะทำงานต่อเอง
     } catch (error) {
-        btn.textContent = 'ล็อกอินเข้าใช้งาน';
+        btn.textContent = 'เข้าสู่ระบบ';
         btn.disabled = false;
         err.textContent = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
         err.classList.remove('hidden');
