@@ -1540,15 +1540,7 @@ window.switchTab = function(tabName) {
     document.getElementById(`tab-${tabName}`).classList.remove('hidden');
     document.getElementById(`tab-${tabName}`).classList.add('block');
 
-    document.querySelectorAll('.nav-btn span:last-child').forEach(el => {
-        el.classList.remove('text-indigo-600');
-        el.classList.add('text-slate-400');
-    });
-    const activeBtnSpan = document.querySelector(`.nav-btn[data-target="tab-${tabName}"] span:last-child`);
-    if(activeBtnSpan) {
-        activeBtnSpan.classList.remove('text-slate-400');
-        activeBtnSpan.classList.add('text-indigo-600');
-    }
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('nav-on', b.dataset.target === `tab-${tabName}`));
 
     if(allTransactions.length > 0 && tabName === 'overview') updateDashboardUI();
     if(tabName === 'subs') renderSubscriptions();
@@ -2238,5 +2230,6 @@ window.onload = function() {
     populateSubCategoryDropdown();
     toggleSubFrequencyFields();
     // ไม่ต้องเรียก loadData() ตรงนี้แล้ว เพราะ onAuthStateChanged จะจัดการให้
-    switchTab('overview'); 
+    switchTab('overview');
+    syncThemeSwitch();
 };

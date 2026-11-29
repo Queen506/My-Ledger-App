@@ -379,6 +379,16 @@ async function run() {
   setTheme('system');
   check('no JS errors (TH)', __errors.length === 0, __errors);
 
+  // NAV new navigation: active state class, mobile order with record in the middle, theme switch buttons
+  switchTab('subs');
+  const navOn = [...document.querySelectorAll('.nav-btn.nav-on')].map(b => b.dataset.target);
+  check('NAV1 only subs active', navOn.length >= 1 && navOn.every(t => t === 'tab-subs'), navOn);
+  const navOrder = [...document.querySelectorAll('#app-nav [data-nav-mobile] .nav-btn')].map(b => b.dataset.target);
+  check('NAV2 mobile order, record in middle', navOrder.join() === 'tab-overview,tab-subs,tab-record,tab-calendar,tab-search', navOrder);
+  document.querySelector('[data-theme-pref="dark"]').click();
+  check('NAV3 theme switch works + pressed state', document.documentElement.dataset.theme === 'dark' && document.querySelector('[data-theme-pref="dark"]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-theme-pref="system"]').getAttribute('aria-pressed') === 'false', document.documentElement.dataset.theme);
+  setTheme('system'); switchTab('overview');
+
   // B3 logout: cancel does nothing; confirm signs out and reloads (checked after reload, see top of file)
   switchTab('overview');
   window.confirm = () => false;
