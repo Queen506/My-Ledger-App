@@ -365,6 +365,34 @@ async function run() {
   resetFormState();
   check('no JS errors (A8)', __errors.length === 0, __errors);
 
+  // OV overview (mobile layout): month stepping, spending stack, ranked list, recent by day, folds, envelopes
+  switchTab('overview'); set('filter-year', '2026'); set('filter-month', '0');
+  stepMonth(-1);
+  check('OV1 Jan prev -> Dec 2025', $('filter-month').value === '11' && $('filter-year').value === '2025', [$('filter-month').value, $('filter-year').value]);
+  stepMonth(1);
+  check('OV1b Dec next -> Jan 2026', $('filter-month').value === '0' && $('filter-year').value === '2026', [$('filter-month').value, $('filter-year').value]);
+  set('filter-month', 'all'); stepMonth(-1);
+  check('OV1c all months steps year', $('filter-month').value === 'all' && $('filter-year').value === '2025', $('filter-year').value);
+  set('filter-year', '2026'); set('filter-month', '0');
+  const segs = document.querySelectorAll('#spend-stack [data-cat]');
+  const restN = Number(document.querySelector('#top-expenses [data-top-rest]')?.dataset.topRest || 0);
+  check('OV2 stack has one segment per expense category', segs.length > 0 && segs.length === document.querySelectorAll('#top-expenses [data-top-cat]').length + restN, [segs.length, restN]);
+  check('OV3 top list ranked with numbers', document.querySelector('#top-expenses [data-top-cat]')?.textContent.trim().startsWith('1.'), document.querySelector('#top-expenses [data-top-cat]')?.textContent);
+  const dayHdr = [...document.querySelectorAll('#recent-5-list [data-day]')].map(h => h.textContent.trim());
+  check('OV4 recent grouped by day, valid headers', dayHdr.length >= 1 && dayHdr.every(h => h === 'วันนี้' || h === 'เมื่อวาน' || /^\d{1,2} \S+$/.test(h)) && new Set(dayHdr).size === dayHdr.length, dayHdr);
+  syncFolds(false);
+  check('OV5 folds closed on phone', document.querySelectorAll('details[data-fold]').length === 4 && [...document.querySelectorAll('details[data-fold]')].every(d => !d.open), document.querySelectorAll('details[data-fold]').length);
+  syncFolds(true);
+  check('OV5b folds open on desktop', [...document.querySelectorAll('details[data-fold]')].every(d => d.open), null);
+  const wantsEnv = document.querySelector('[data-env="wants"]');
+  check('OV6 no budget -> envelope says not set, has set button, no NaN', $('budget-wants-text').textContent.includes('ยังไม่ตั้งเป้า') && !!wantsEnv?.querySelector('button') && !/NaN|undefined/.test(wantsEnv.textContent), wantsEnv?.textContent.replace(/\s+/g, ' '));
+  check('OV7 pie chart removed', !$('expensePieChart'), null);
+  toggleDashMenu();
+  check('OV8 options menu opens', $('dash-menu').classList.contains('open') && $('btn-dash-menu').getAttribute('aria-expanded') === 'true', $('dash-menu').className);
+  closeDashMenu();
+  check('OV8b options menu closes', !$('dash-menu').classList.contains('open'), $('dash-menu').className);
+  check('no JS errors (OV)', __errors.length === 0, __errors);
+
   // TH theme switch (light/dark/system), tokens + chart colors follow
   setTheme('dark');
   check('TH1 dark sets data-theme + stored', document.documentElement.dataset.theme === 'dark' && localStorage.getItem('theme') === 'dark', [document.documentElement.dataset.theme, localStorage.getItem('theme')]);

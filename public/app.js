@@ -481,18 +481,18 @@ function renderDueBills() {
         .sort((a, b) => a.days - b.days);
     box.classList.toggle('hidden', !due.length);
     box.innerHTML = !due.length ? '' : `
-        <h3 class="text-xs font-bold text-sand mb-2">บิลใกล้ครบกำหนด</h3>
-        <div class="space-y-2">${due.map(({ sub, days }) => {
+        <h3 class="flex items-center gap-2 text-sm font-semibold text-sand mb-2 px-1"><svg class="ic ic-sm"><use href="#i-clock"/></svg>บิลใกล้ครบกำหนด</h3>
+        <div class="space-y-1.5">${due.map(({ sub, days }) => {
             const when = days < 0 ? `<span class="text-rose">เลยกำหนด ${-days} วัน</span>`
                 : days === 0 ? '<span class="text-rose">ครบกำหนดวันนี้</span>'
                 : days === 1 ? 'ครบกำหนดพรุ่งนี้' : `อีก ${days} วัน`;
             return `
-            <div class="bg-surface p-2.5 rounded-xl flex items-center justify-between gap-2" data-due-sub="${escHtml(sub.id)}">
+            <div class="bg-surface px-3 py-2 rounded-xl flex items-center justify-between gap-2" data-due-sub="${escHtml(sub.id)}">
                 <div class="min-w-0">
-                    <div class="text-sm font-semibold text-ink truncate">${escHtml(sub.title)} <span class="text-muted font-normal">฿${formatMoney(sub.amount)}</span></div>
-                    <div class="text-xs font-semibold text-sand">${when} (${subDueDate(sub).getDate()} ${MONTH_SHORT[subDueDate(sub).getMonth()]})</div>
+                    <div class="font-medium text-ink truncate">${escHtml(sub.title)} <span class="text-muted font-normal num">฿${formatMoney(sub.amount)}</span></div>
+                    <div class="text-xs text-muted">${when} (${subDueDate(sub).getDate()} ${MONTH_SHORT[subDueDate(sub).getMonth()]})</div>
                 </div>
-                <button type="button" onclick="window.paySubscription('${sub.id}')" class="shrink-0 bg-mint/10 hover:bg-mint/10 text-mint font-bold px-3 py-1.5 rounded-lg text-xs">จ่าย</button>
+                <button type="button" onclick="window.paySubscription('${sub.id}')" class="shrink-0 bg-raise hover:bg-line text-ink font-medium px-3.5 min-h-[36px] rounded-lg text-sm">จ่ายบิล</button>
             </div>`;
         }).join('')}</div>`;
 }
@@ -620,6 +620,47 @@ if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListen
     if (allTransactions.length > 0) updateDashboardUI();
 });
 
+// ===== แถบบนหน้าภาพรวม =====
+// ลูกศรเลื่อนเดือน (ข้ามปีได้) / ถ้าเลือก "ทุกเดือน" จะเลื่อนทีละปี — เขียนค่ากลับเข้า select เดิมแล้วสั่ง change
+window.stepMonth = function(delta) {
+    const mSel = document.getElementById('filter-month'), ySel = document.getElementById('filter-year');
+    const years = [...ySel.options].map(o => o.value);
+    let y = parseInt(ySel.value), m = mSel.value;
+    if (m === 'all') y += delta;
+    else {
+        let mi = parseInt(m) + delta;
+        if (mi < 0) { mi = 11; y--; } else if (mi > 11) { mi = 0; y++; }
+        m = String(mi);
+    }
+    if (!years.includes(String(y))) return;
+    const yChanged = String(y) !== ySel.value;
+    ySel.value = String(y); mSel.value = m;
+    (yChanged ? ySel : mSel).dispatchEvent(new Event('change'));
+    if (yChanged && m !== 'all') mSel.dispatchEvent(new Event('change'));
+};
+window.toggleDashMenu = function() {
+    const menu = document.getElementById('dash-menu');
+    const open = !menu.classList.contains('open');
+    menu.classList.toggle('open', open);
+    document.getElementById('btn-dash-menu').setAttribute('aria-expanded', String(open));
+};
+window.closeDashMenu = function() {
+    document.getElementById('dash-menu').classList.remove('open');
+    document.getElementById('btn-dash-menu').setAttribute('aria-expanded', 'false');
+};
+document.addEventListener('click', e => {
+    const menu = document.getElementById('dash-menu');
+    if (menu && menu.classList.contains('open') && !menu.contains(e.target) && !e.target.closest('#btn-dash-menu')) closeDashMenu();
+});
+// ส่วนรองของหน้าภาพรวม: มือถือพับไว้ คอมกางไว้
+window.syncFolds = function(wide) {
+    document.querySelectorAll('details[data-fold]').forEach(d => { d.open = !!wide; });
+};
+if (window.matchMedia) matchMedia('(min-width: 768px)').addEventListener('change', e => {
+    syncFolds(e.matches);
+    if (allTransactions.length > 0) updateDashboardUI();
+});
+
 window.setDashMode = function(mode) {
     dashMode = mode === 'cycle' ? 'cycle' : 'month';
     try { localStorage.setItem('dashMode', dashMode); } catch (e) {}
@@ -639,7 +680,7 @@ function updateDashboardUI() {
     const modeWrap = document.getElementById('dash-mode-wrap');
     if (modeWrap) {
         modeWrap.classList.toggle('hidden', selectedMonth === 'all');
-        const activeCls = ['bg-surface', 'text-ink'];
+        const activeCls = ['bg-raise', 'text-ink', 'font-semibold'];
         const idleCls = ['text-muted'];
         const bm = document.getElementById('dash-mode-month'), bc = document.getElementById('dash-mode-cycle');
         [[bm, !useCycle], [bc, useCycle]].forEach(([el, on]) => {
@@ -672,7 +713,7 @@ function updateDashboardUI() {
     document.getElementById('dash-savings').innerText = formatNumberShort(sav);
     const left = document.getElementById('dash-leftover');
     left.innerText = formatNumberShort(inc - exp - sav);
-    left.className = 'text-sm md:text-xl font-bold ' + (inc - exp - sav < 0 ? 'text-rose' : 'text-ink');
+    left.className = 'font-semibold truncate ' + (inc - exp - sav < 0 ? 'text-rose' : 'text-ink');
 
     const walletBalances = {};
     Object.keys(WALLET_LABELS).forEach(w => { walletBalances[w] = 0; });
@@ -711,11 +752,11 @@ function updateDashboardUI() {
         const label = walletLabel(walletName);
         
         return `
-        <div class="bg-surface p-2 rounded-xl border border-line flex justify-between items-center">
-            <span class="text-xs font-semibold text-muted truncate mr-1">${label}</span>
-            <div class="flex items-center gap-1 shrink-0">
-                <span class="text-xs font-bold ${displayColor}">฿${formatMoney(balance)}</span>
-                <button type="button" onclick="window.editWalletBalance('${walletName}')" class="text-xs bg-sand/10 text-sand w-5 h-5 rounded-md hover:bg-sand/10 flex items-center justify-center" title="แก้ไขยอด" aria-label="แก้ไขยอด"><svg class="ic ic-sm"><use href="#i-edit"/></svg></button>
+        <div class="shrink-0 min-w-[136px] md:min-w-0 bg-surface rounded-xl pl-3.5 pr-1.5 py-2">
+            <span class="block text-xs text-muted truncate">${label}</span>
+            <div class="flex items-center justify-between gap-1">
+                <b class="num font-semibold ${displayColor}">฿${formatMoney(balance)}</b>
+                <button type="button" onclick="window.editWalletBalance('${walletName}')" class="w-8 h-8 grid place-items-center rounded-lg text-muted hover:bg-raise" title="ปรับยอด" aria-label="ปรับยอด ${label}"><svg class="ic ic-sm"><use href="#i-edit"/></svg></button>
             </div>
         </div>
         `;
@@ -777,33 +818,32 @@ function updateDashboardUI() {
              
              let displayActual = Math.max(0, actual);
              let leftEl = document.getElementById(`budget-${idPrefix}-left`);
+             const envColor = { needs: 'bg-sky', wants: 'bg-sand', sav: 'bg-mint' }[idPrefix];
              if (leftEl) {
                  const remain = target - displayActual;
-                 if (target <= 0) { leftEl.textContent = ''; }
-                 else if (isSavings) {
-                     leftEl.textContent = remain > 0 ? `ขาดอีก ฿${remain.toLocaleString()} ถึงเป้า` : 'ครบเป้าหมายแล้ว';
-                     leftEl.className = 'text-xs mt-1 text-right ' + (remain > 0 ? 'text-muted' : 'text-mint font-bold');
+                 if (target <= 0) {
+                     leftEl.innerHTML = '<button type="button" onclick="toggleBudgetForm()" class="text-sm font-medium text-mint">ตั้งงบ</button>';
+                     leftEl.className = '';
+                 } else if (isSavings) {
+                     leftEl.textContent = remain > 0 ? `ขาดอีก ฿${remain.toLocaleString()}` : `ครบเป้า ฿${target.toLocaleString()}`;
+                     leftEl.className = 'text-base font-semibold num ' + (remain > 0 ? 'text-muted' : 'text-mint');
                  } else {
-                     leftEl.textContent = remain >= 0 ? `คงเหลือ ฿${remain.toLocaleString()}` : `เกินงบ ฿${Math.abs(remain).toLocaleString()}`;
-                     leftEl.className = 'text-xs mt-1 text-right font-bold ' + (remain >= 0 ? 'text-mint' : 'text-rose');
+                     leftEl.textContent = remain >= 0 ? `฿${remain.toLocaleString()}` : `เกิน ฿${Math.abs(remain).toLocaleString()}`;
+                     leftEl.className = 'text-2xl font-semibold num ' + (remain >= 0 ? 'text-ink' : 'text-rose');
                  }
              }
 
              if (target > 0) {
-                 textEl.innerText = `${isSavings ? 'ออมแล้ว' : 'ใช้ไป'} ฿${displayActual.toLocaleString()} / ${isSavings ? 'เป้า' : 'งบ'} ฿${target.toLocaleString()}`;
+                 textEl.innerText = `${isSavings ? 'ออมแล้ว' : 'ใช้'} ฿${displayActual.toLocaleString()} / ${isSavings ? 'เป้า' : 'งบ'} ฿${target.toLocaleString()}`;
                  let p = (displayActual / target) * 100;
+                 const over = !isSavings && p > 100;
                  if(p > 100) p = 100;
                  barEl.style.width = `${p}%`;
-                 
-                 if (isSavings) {
-                     barEl.className = 'h-2 rounded-full transition-all duration-500 ' + (p >= 100 ? 'bg-mint' : 'bg-mint');
-                 } else {
-                     barEl.className = 'h-2 rounded-full transition-all duration-500 ' + (p >= 90 ? 'bg-rose' : (p >= 75 ? 'bg-sand' : 'bg-sky'));
-                 }
+                 barEl.className = 'h-2 rounded-full transition-all duration-500 ' + (over ? 'bg-rose' : envColor);
              } else {
-                 textEl.innerText = `${isSavings ? 'ออมแล้ว' : 'ใช้ไป'} ฿${displayActual.toLocaleString()} / ยังไม่ตั้งเป้า`;
+                 textEl.innerText = `${isSavings ? 'ออมแล้ว' : 'ใช้'} ฿${displayActual.toLocaleString()} / ยังไม่ตั้งเป้า`;
                  barEl.style.width = '0%';
-                 barEl.className = 'bg-raise h-2 rounded-full transition-all';
+                 barEl.className = 'h-2 rounded-full transition-all';
              }
              return target;
          };
@@ -817,12 +857,13 @@ function updateDashboardUI() {
          const totalRemain = totalTarget - (Math.max(0, actualNeeds) + Math.max(0, actualWants));
          const remainEl = document.getElementById('budget-remain-total');
          const daysEl = document.getElementById('budget-remain-days');
+         if (remainEl.nextElementSibling) remainEl.nextElementSibling.classList.toggle('hidden', !(totalTarget > 0));
          if (totalTarget > 0) {
              remainEl.textContent = (totalRemain < 0 ? '-' : '') + '฿' + Math.abs(totalRemain).toLocaleString(undefined, {maximumFractionDigits: 2});
-             remainEl.className = 'text-sm font-bold ' + (totalRemain >= 0 ? 'text-mint' : 'text-rose');
+             remainEl.className = 'text-3xl font-semibold num ' + (totalRemain >= 0 ? 'text-ink' : 'text-rose');
          } else {
-             remainEl.textContent = '-';
-             remainEl.className = 'text-sm font-bold text-muted';
+             remainEl.textContent = 'ยังไม่ได้ตั้งงบเดือนนี้';
+             remainEl.className = 'text-xl font-semibold text-muted';
          }
          let daysText = '';
          let rEnd = null;
@@ -835,7 +876,7 @@ function updateDashboardUI() {
              const toUTC = s => { const p = s.split('-'); return Date.UTC(parseInt(p[0]), parseInt(p[1]) - 1, parseInt(p[2])); };
              const daysLeft = Math.round((toUTC(rEnd) - toUTC(todayStr)) / 86400000) + 1;
              daysText = `เหลืออีก ${daysLeft} วัน`;
-             if (totalTarget > 0 && totalRemain > 0) daysText += ` • ใช้ได้วันละ ฿${Math.floor(totalRemain / daysLeft).toLocaleString()}`;
+             if (totalTarget > 0 && totalRemain > 0) daysText += `, ใช้ได้วันละ ฿${Math.floor(totalRemain / daysLeft).toLocaleString()}`;
          } else daysText = 'ยังไม่เริ่มรอบ';
          daysEl.textContent = daysText;
     }
@@ -854,7 +895,6 @@ function updateDashboardUI() {
         .filter(cat => netExpenseMap[cat] > 0)
         .map(cat => ({ category: cat, amount: netExpenseMap[cat] }));
 
-    renderExpensePieChart(netExpenseData);
     renderTopExpenses(netExpenseData);
     renderRecentList(dashData);
     renderGoals();
@@ -928,10 +968,22 @@ function renderGoals() {
     if (heldEl) heldEl.textContent = '฿' + formatMoney(totalHeld);
 }
 
+// สีหมวด: โทนของซองที่หมวดนั้นอยู่ (ความสุข = ทราย, ใช้เงินออม = เทา, ที่เหลือ = จำเป็น ฟ้า) ไล่ความเข้มตามลำดับในซอง
+function categoryShade(cat, rankInBucket) {
+    const tone = (bucketMap.wants || []).includes(cat) ? 'sand' : (bucketMap.saved || []).includes(cat) ? 'muted' : 'sky';
+    const alpha = Math.max(0.35, 1 - rankInBucket * 0.18);
+    return `rgb(var(--${tone}-rgb) / ${alpha})`;
+}
+let topExpandAll = false;
+window.toggleTopExpenses = function() { topExpandAll = !topExpandAll; updateDashboardUI(); };
+const isWide = () => !!window.matchMedia && matchMedia('(min-width: 768px)').matches;
+
 function renderTopExpenses(expenseData) {
     const container = document.getElementById('top-expenses');
+    const stack = document.getElementById('spend-stack');
     if(expenseData.length === 0) {
-        container.innerHTML = '<p class="text-xs text-muted text-center py-2">ไม่มีข้อมูล</p>';
+        stack.innerHTML = '';
+        container.innerHTML = '<p class="text-sm text-muted text-center py-4">ยังไม่มีรายจ่ายในช่วงนี้</p>';
         return;
     }
 
@@ -939,52 +991,84 @@ function renderTopExpenses(expenseData) {
     expenseData.forEach(t => {
         catMap[t.category] = (catMap[t.category] || 0) + parseFloat(t.amount);
     });
-
     const sortedCats = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
-    
-    container.innerHTML = sortedCats.map((item, index) => `
-        <div class="flex justify-between items-center text-xs">
-            <span class="text-muted truncate mr-2">${index + 1}. ${escHtml(item[0])}</span>
-            <span class="text-rose font-bold shrink-0">-฿${formatMoney(item[1])}</span>
-        </div>
-    `).join('');
+    const total = sortedCats.reduce((s, [, v]) => s + v, 0);
+    const seen = {};
+    const shaded = sortedCats.map(([cat, amt]) => {
+        const tone = (bucketMap.wants || []).includes(cat) ? 'w' : (bucketMap.saved || []).includes(cat) ? 's' : 'n';
+        seen[tone] = (seen[tone] || 0) + 1;
+        return { cat, amt, color: categoryShade(cat, seen[tone] - 1) };
+    });
+
+    stack.innerHTML = shaded.map(x => `<i data-cat="${escHtml(x.cat)}" style="flex:${x.amt};background:${x.color}"></i>`).join('');
+
+    const limit = isWide() || topExpandAll ? shaded.length : 5;
+    const shown = shaded.slice(0, limit), rest = shaded.slice(limit);
+    const pct = v => total > 0 ? Math.round(v / total * 100) : 0;
+    container.innerHTML = shown.map((x, i) => `
+        <div data-top-cat="${escHtml(x.cat)}" class="flex items-center gap-3 py-2.5">
+            <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${x.color}"></span>
+            <span class="flex-1 min-w-0 truncate">${i + 1}. ${escHtml(x.cat)}</span>
+            <span class="text-xs text-muted num">${pct(x.amt)}%</span>
+            <span class="font-semibold num">฿${formatMoney(x.amt)}</span>
+        </div>`).join('') + (rest.length ? `
+        <button type="button" data-top-rest="${rest.length}" onclick="toggleTopExpenses()" class="w-full flex items-center gap-3 py-2.5 text-left">
+            <span class="w-2.5 h-2.5 rounded-sm shrink-0 bg-raise"></span>
+            <span class="flex-1 min-w-0 truncate text-muted">อื่น ๆ ${rest.length} หมวด</span>
+            <span class="text-xs text-muted num">${pct(rest.reduce((s, x) => s + x.amt, 0))}%</span>
+            <span class="font-semibold num">฿${formatMoney(rest.reduce((s, x) => s + x.amt, 0))}</span>
+        </button>` : '') + (topExpandAll && !isWide() && shaded.length > 5 ? `
+        <button type="button" onclick="toggleTopExpenses()" class="w-full py-2.5 text-sm text-mint font-medium">แสดงน้อยลง</button>` : '');
+}
+
+// หัวกลุ่มวันของรายการ: วันนี้ / เมื่อวาน / 5 ม.ค.
+function dayHeading(ds) {
+    const today = todayString();
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    const yest = y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0');
+    if (ds === today) return 'วันนี้';
+    if (ds === yest) return 'เมื่อวาน';
+    const p = ds.split('-');
+    return `${parseInt(p[2])} ${MONTH_SHORT[parseInt(p[1]) - 1]}`;
+}
+// สีและเครื่องหมายของยอด ตามประเภทรายการ
+function amountStyle(t) {
+    const v = parseFloat(t.amount);
+    if (t.type === 'income' || t.type === 'refund') return { cls: 'text-mint', sign: '+', val: v };
+    if (t.type === 'savings') return { cls: 'text-sky', sign: '', val: v };
+    if (t.type === 'transfer') return { cls: 'text-muted', sign: '', val: v };
+    if (t.type === 'adjust') return { cls: v >= 0 ? 'text-mint' : 'text-rose', sign: v >= 0 ? '+' : '−', val: Math.abs(v) };
+    return { cls: 'text-ink', sign: '−', val: v };
 }
 
 function renderRecentList(data) {
     const container = document.getElementById('recent-5-list');
-    const sorted = [...data].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
-    
+    const sorted = [...data].sort((a, b) => txDay(b) < txDay(a) ? -1 : txDay(b) > txDay(a) ? 1 : 0).slice(0, 5);
+
     if (sorted.length === 0) {
-        container.innerHTML = '<p class="text-xs text-muted text-center py-4">ยังไม่มีรายการ</p>';
+        container.innerHTML = '<p class="text-sm text-muted text-center py-4">ยังไม่มีรายการในช่วงนี้</p>';
         return;
     }
 
+    let lastDay = '';
     container.innerHTML = sorted.map(t => {
-        let amountColor = 'text-rose', sign = '-';
-        let amountText = formatMoney(t.amount);
-        if (t.type === 'income') { amountColor = 'text-mint'; sign = '+'; }
-        else if (t.type === 'savings') { amountColor = 'text-sky'; sign = ''; }
-        else if (t.type === 'refund') { amountColor = 'text-mint'; sign = '+'; } 
-        else if (t.type === 'transfer') { amountColor = 'text-muted'; sign = ''; }
-        else if (t.type === 'adjust') {
-            const v = parseFloat(t.amount);
-            amountColor = v >= 0 ? 'text-mint' : 'text-rose';
-            sign = v >= 0 ? '+' : '-';
-            amountText = formatMoney(Math.abs(v));
-        }
-
-        const d = txDate(t);
-        const dateStr = `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth()+1).toString().padStart(2, '0')}/${d.getFullYear()}`;
-
-        return `
-        <div class="flex items-center justify-between py-2 border-b border-line last:border-0">
-            <div class="flex flex-col overflow-hidden">
-                <span class="text-xs font-bold text-ink truncate">${escHtml(t.category)}</span>
-                <span class="text-xs text-muted truncate">${dateStr} • ${escHtml(t.description || '-')}</span>
+        const ds = txDay(t);
+        const head = ds !== lastDay ? `<div data-day class="text-xs text-muted pt-3 pb-1">${dayHeading(ds)}</div>` : '';
+        lastDay = ds;
+        const a = amountStyle(t);
+        const title = t.description || t.category;
+        const meta = t.type === 'transfer'
+            ? `${walletLabel(t.wallet || 'Kplus')} → ${walletLabel(t.toWallet || '')}`
+            : t.description ? `${t.category}, ${walletLabel(t.wallet || 'Kplus')}` : walletLabel(t.wallet || 'Kplus');
+        return `${head}
+        <div class="flex items-center justify-between gap-3 py-2 border-b border-line last:border-0">
+            <div class="min-w-0">
+                <p class="truncate">${escHtml(title)}</p>
+                <p class="text-xs text-muted truncate">${escHtml(meta)}</p>
             </div>
-            <span class="text-xs font-bold ${amountColor} shrink-0 pl-2">${sign}฿${amountText}</span>
-        </div>
-    `}).join('');
+            <span class="font-semibold num shrink-0 ${a.cls}">${a.sign}฿${formatMoney(a.val)}</span>
+        </div>`;
+    }).join('');
 }
 
 function updateSearchUI() {
@@ -2230,4 +2314,5 @@ window.onload = function() {
     // ไม่ต้องเรียก loadData() ตรงนี้แล้ว เพราะ onAuthStateChanged จะจัดการให้
     switchTab('overview');
     syncThemeSwitch();
+    syncFolds(isWide());
 };
