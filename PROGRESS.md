@@ -6,9 +6,20 @@
 - งานทั้งหมด (รวม F1, F2 และตัวกันตั้งรอบงบยาวเกิน 62 วัน) **merge เข้า `main` + push + deploy แล้ว** (2026-11-29, `4e8c630`) ลบ branch `my_new_branch` แล้ว
 - Firestore rules ใหม่ (เฉพาะ uid เจ้าของ) deploy แล้วและใช้งานอยู่
 - ทดสอบด้วย headless Chrome + Firebase จำลอง ผ่าน 145/145 ข้อ (รวม F1, F2) และดูหน้าจอกว้าง 390px แล้ว
-- **กำลังทำ: ออกแบบหน้าตาใหม่ แบบ B "ซองงบ" (มืด/สว่าง สลับได้)** ตัวอย่างหน้าจออนุมัติแล้ว เอกสารออกแบบอยู่ที่ `docs/superpowers/specs/2026-11-29-ui-redesign-design.md` (อนุมัติแล้ว) แผนลงมือ 8 งานอยู่ที่ `docs/superpowers/plans/2026-11-29-ui-redesign.md` (รอตรวจแผน ยังไม่เริ่มแก้โค้ด) ติดตั้ง skill `impeccable` (ใช้แค่คู่มือ ไม่รันโปรแกรม) และ `ui-ux-pro-max` แล้ว
+- **หน้าตาใหม่แบบ B "ซองงบ" (มืด/สว่าง สลับได้) ทำเสร็จบน branch `ui-redesign` ยังไม่ merge และยังไม่ deploy** (2026-11-29) เทสต์ผ่าน 184/184 ข้อ ดูด้วยตาที่ 375px และ 1280px ทั้งสองโทนแล้ว
 
 ## ทำเสร็จแล้ว
+
+### หน้าตาใหม่ (G1) — branch `ui-redesign`
+- เอกสารออกแบบ `docs/superpowers/specs/2026-11-29-ui-redesign-design.md` แผน `docs/superpowers/plans/2026-11-29-ui-redesign.md`
+- สีทั้งหมดเป็น token (CSS variable ค่า `R G B`) ผูกเข้า Tailwind ผ่าน `tailwind.config` ใน `index.html` ใช้ class `bg-surface text-ink text-muted text-mint text-rose text-sand text-sky border-line ...`
+- ปุ่มสลับโทน ตามเครื่อง/สว่าง/มืด (`setTheme`, เก็บใน localStorage `theme`, `applyTheme` อยู่ใน `<head>` กันกะพริบ) อยู่ในเมนูตัวเลือก (มือถือ) และแถบซ้าย (คอม)
+- ไม่มีอิโมจิบนหน้าจอแล้ว (เหลือเฉพาะใน `confirm()`/`alert()`) ใช้ไอคอน SVG sprite `#i-*` ฟอนต์ Anuphan ตัวหนังสือเล็กสุด 12px
+- ภาพรวม: ลูกศรเลื่อนเดือน (`stepMonth`), สามซองงบ, แถบสัดส่วนรายจ่ายแทนกราฟวงกลม, ส่วนรองพับไว้บนมือถือ (`syncFolds`), คอมเป็นตาราง 12 คอลัมน์ กราฟรายปีไฮไลต์เดือนที่เลือก + เส้นประงบ
+- หน้าจด: ปุ่มประเภท (`setRecordType`), แผ่นเลือกหมวด/กระเป๋า (`openPicker` เขียนกลับเข้า `<select>` เดิม), ชิปหมวดที่ใช้บ่อย 60 วัน (`frequentCategories`)
+- `sw.js` เปลี่ยน cache เป็น `ledger-v2` และลบ cache เก่าตอน activate
+- **หลัง deploy:** เปิดแอปตอนออนไลน์ 2 ครั้งก่อนลองออฟไลน์ (ฟอนต์ต้องถูก cache ถ้าไม่ได้จะใช้ Noto Sans Thai/ฟอนต์เครื่องแทน)
+- ข้อต่างจากแผน: หน้าค้นหายังแสดงวันที่ทุกแถว ไม่ได้จัดกลุ่มตามวัน (เทสต์ A8 ใช้วันที่ในแถวอยู่)
 
 ### แก้บั๊ก
 | # | ปัญหา | แก้แล้ว |
