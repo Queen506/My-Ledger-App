@@ -164,6 +164,25 @@ async function run() {
   check('D1 daily bill not shown', !dueRow('s2'), !!dueRow('s2'));
   check('D1 title escaped', !$('due-bills').querySelector('i'), $('due-bills').innerHTML.slice(0, 200));
 
+  // BR: unpaid bills due in the cycle are reserved from the per-day figure (Dec 2025 budget, cycle 1 Jan - 28 Feb covers today)
+  set('filter-year', '2025'); set('filter-month', '11');
+  toggleBudgetForm();
+  $('b-needs-type').value = 'fixed'; $('b-needs-val').value = '10000';
+  $('b-wants-type').value = 'fixed'; $('b-wants-val').value = '0';
+  $('b-sav-type').value = 'fixed'; $('b-sav-val').value = '0';
+  $('b-start').value = '2026-01-01'; $('b-end').value = '2026-02-28';
+  await saveBudgetSettings({ preventDefault() {} });
+  const resRow = id => $('budget-bills').querySelector(`[data-reserve-sub="${id}"]`);
+  const perDay = () => parseFloat(($('budget-remain-days').textContent.match(/วันละ ฿([\d,]+)/) || [])[1]?.replace(/,/g, ''));
+  const remain = num('budget-remain-total');
+  check('BR overdue Netflix + yearly 2 Feb reserved, daily not', !!resRow('s1') && !!resRow('s3') && !resRow('s2') && $('budget-bills').querySelector('summary').textContent.includes('฿3,419'), $('budget-bills').textContent.replace(/\s+/g, ' '));
+  check('BR per day = (remain - 3419) / 29 days', perDay() === Math.floor((remain - 3419) / 29), [remain, $('budget-remain-days').textContent]);
+  resRow('s3').querySelector('input').click();
+  check('BR unticked bill not reserved', perDay() === Math.floor((remain - 419) / 29) && localStorage.getItem('billSkip-B-2025-11') === '["s3"]' && resRow('s3').classList.contains('line-through'), [$('budget-remain-days').textContent, localStorage.getItem('billSkip-B-2025-11')]);
+  resRow('s3').querySelector('input').click();
+  check('BR re-ticked', perDay() === Math.floor((remain - 3419) / 29) && localStorage.getItem('billSkip-B-2025-11') === '[]', $('budget-remain-days').textContent);
+  set('filter-year', '2026'); set('filter-month', '0');
+
   // B2: bill paid status (today frozen at 2026-01-31)
   window.alert = m => { confirms.push('ALERT ' + m); };
   const card = title => [...$('subs-list').children].find(c => c.textContent.includes(title));

@@ -77,8 +77,7 @@ window.formatMoney = function(num) {
     return parseFloat(num).toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2});
 }
 
-function todayString() {
-    const t = new Date();
+function todayString(t = new Date()) {
     return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, '0') + "-" + String(t.getDate()).padStart(2, '0');
 }
 
@@ -467,6 +466,15 @@ function subDueDate(sub) {
     const lastDay = new Date(today.getFullYear(), targetMonth + 1, 0).getDate();
     return new Date(today.getFullYear(), targetMonth, Math.min(parseInt(sub.day), lastDay));
 }
+
+// ติ๊กกัน/ไม่กันบิลออกจาก "ใช้ได้วันละ" แยกตามรอบงบ (เก็บในเครื่องนี้)
+window.toggleBillReserve = function(budgetKey, subId, reserve) {
+    const k = 'billSkip-' + budgetKey;
+    const skip = JSON.parse(localStorage.getItem(k) || '[]').filter(id => id !== subId);
+    if (!reserve) skip.push(subId);
+    localStorage.setItem(k, JSON.stringify(skip));
+    updateDashboardUI();
+};
 
 // กล่องบนหน้าภาพรวม: บิลที่ยังไม่จ่ายในรอบนี้ และครบกำหนดภายใน DUE_SOON_DAYS วัน (รวมที่เลยกำหนดแล้ว)
 const DUE_SOON_DAYS = 3;
@@ -869,6 +877,7 @@ function updateDashboardUI() {
              remainEl.className = 'text-xl font-semibold text-muted';
          }
          let daysText = '';
+         let billsHtml = '';
          let rEnd = null;
          if (hasCycle) rEnd = b.endDate;
          else rEnd = y + '-' + String(parseInt(m) + 1).padStart(2, '0') + '-' + String(new Date(parseInt(y), parseInt(m) + 1, 0).getDate()).padStart(2, '0');
@@ -878,10 +887,32 @@ function updateDashboardUI() {
          else if (todayStr >= rStart) {
              const toUTC = s => { const p = s.split('-'); return Date.UTC(parseInt(p[0]), parseInt(p[1]) - 1, parseInt(p[2])); };
              const daysLeft = Math.round((toUTC(rEnd) - toUTC(todayStr)) / 86400000) + 1;
+             // บิลรายจ่ายที่ยังไม่จ่าย และครบกำหนดในรอบนี้ (รวมที่เลยกำหนด) กันออกจากเงินใช้ต่อวัน ผู้ใช้ติ๊กไม่กันได้รายรอบ
+             // shortcut: subDueDate/subPaidInPeriod ดูแค่เดือนปฏิทินปัจจุบัน ถ้ารอบคร่อมเดือนและวันนี้ยังอยู่เดือนแรก บิลของเดือนถัดไปจะไม่ถูกกัน, แก้ถ้าต้องการความแม่นช่วงต้นรอบ
+             const skip = JSON.parse(localStorage.getItem('billSkip-' + key) || '[]');
+             const bills = allSubscriptions
+                 .filter(s => (s.frequency || 'monthly') !== 'daily' && (s.type || 'expense') === 'expense' && !bucketMap.saved.includes(s.category) && !subPaidInPeriod(s).length)
+                 .map(s => ({ s, due: subDueDate(s) }))
+                 .filter(({ due }) => { const ds = todayString(due); return ds >= rStart && ds <= rEnd; })
+                 .sort((a, b) => a.due - b.due);
+             const reserved = bills.reduce((n, { s }) => n + (skip.includes(s.id) ? 0 : parseFloat(s.amount) || 0), 0);
+             const avail = totalRemain - reserved;
              daysText = `เหลืออีก ${daysLeft} วัน`;
-             if (totalTarget > 0 && totalRemain > 0) daysText += `, ใช้ได้วันละ ฿${Math.floor(totalRemain / daysLeft).toLocaleString()}`;
+             if (totalTarget > 0 && avail > 0) daysText += `, ใช้ได้วันละ ฿${Math.floor(avail / daysLeft).toLocaleString()}`;
+             else if (totalTarget > 0 && totalRemain > 0) daysText += ', เงินที่เหลือไม่พอจ่ายบิล';
+             if (totalTarget > 0 && bills.length) {
+                 const wasOpen = document.querySelector('#budget-bills details')?.open ? ' open' : '';
+                 billsHtml = `<details${wasOpen}><summary class="text-sm text-muted cursor-pointer select-none">กันไว้จ่ายบิล <span class="num">฿${formatMoney(reserved)}</span></summary>
+                     <div class="mt-1.5 space-y-1">${bills.map(({ s, due }) => `
+                     <label class="flex items-center gap-2 text-sm min-h-[32px] ${skip.includes(s.id) ? 'text-muted line-through' : 'text-ink'}" data-reserve-sub="${escHtml(s.id)}">
+                         <input type="checkbox" ${skip.includes(s.id) ? '' : 'checked'} onchange="toggleBillReserve('${key}', '${escHtml(s.id)}', this.checked)">
+                         <span class="flex-1 truncate">${escHtml(s.title)} <span class="text-muted">(${due.getDate()} ${MONTH_SHORT[due.getMonth()]})</span></span>
+                         <span class="num">฿${formatMoney(s.amount)}</span>
+                     </label>`).join('')}</div></details>`;
+             }
          } else daysText = 'ยังไม่เริ่มรอบ';
          daysEl.textContent = daysText;
+         document.getElementById('budget-bills').innerHTML = billsHtml;
     }
 
     const netExpenseMap = {};
