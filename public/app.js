@@ -318,12 +318,13 @@ window.closeBudgetCycle = async function(key, left, endDate) {
     if (!confirm(`ปิดรอบงบ\nออม ฿${formatMoney(save)} (${category}, ${walletLabel(wallet)})\nยกไปเพิ่มงบรอบหน้า ฿${formatMoney(carry)}\n\nยืนยัน?`)) return;
     document.getElementById('global-loading').style.display = 'flex';
     try {
+        const closed = { saved: save, carry };
         if (save > 0) {
             const data = { type: 'savings', category, amount: save, date: endDate, description: 'ปิดรอบงบ', wallet, toWallet: '' };
             const ref = await addDocLocal('transactions', data);
             allTransactions.push({ id: ref.id, ...data });
+            closed.txId = ref.id; // ไว้ให้ยกเลิกปิดรอบลบรายการที่ถูกตัว
         }
-        const closed = { saved: save, carry };
         await commit(updateDoc(doc(db, 'budgets', key), stamp({ closed })));
         allBudgets[key].closed = closed;
         document.getElementById('global-loading').style.display = 'none';
@@ -332,6 +333,34 @@ window.closeBudgetCycle = async function(key, left, endDate) {
     } catch (error) {
         document.getElementById('global-loading').style.display = 'none';
         alert('ปิดรอบไม่สำเร็จ: ' + error.message);
+    }
+};
+
+// ยกเลิกปิดรอบ: ลบรายการออมของการปิดรอบ (แบบติดธง) และลบยอดยกไป แล้วกล่องปิดรอบจะกลับมา
+// รอบที่ปิดก่อนมี txId จับรายการจากคำอธิบาย "ปิดรอบงบ" + วันจบรอบแทน
+window.undoCloseBudgetCycle = async function(key, endDate) {
+    const b = allBudgets[key];
+    if (!b?.closed) return;
+    const tx = allTransactions.find(t => t.id === b.closed.txId)
+        || allTransactions.find(t => t.type === 'savings' && t.description === 'ปิดรอบงบ' && txDay(t) === endDate);
+    if (!confirm(`ยกเลิกปิดรอบนี้?
+${tx ? `จะลบรายการออม ฿${formatMoney(tx.amount)} (${tx.category})` : 'ไม่พบรายการออมของการปิดรอบ (อาจลบหรือแก้คำอธิบายไปแล้ว)'}
+และเอายอดยกไปรอบหน้า ฿${formatMoney(b.closed.carry)} ออก`)) return;
+    document.getElementById('global-loading').style.display = 'flex';
+    try {
+        if (tx) {
+            await commit(updateDoc(doc(db, 'transactions', tx.id), stamp({ deleted: true })));
+            allTransactions = allTransactions.filter(t => t.id !== tx.id);
+        }
+        const { closed, ...rest } = b;
+        await commit(setDoc(doc(db, 'budgets', key), stamp(rest)));
+        allBudgets[key] = rest;
+        document.getElementById('global-loading').style.display = 'none';
+        updateDashboardUI();
+        updateSearchUI();
+    } catch (error) {
+        document.getElementById('global-loading').style.display = 'none';
+        alert('ยกเลิกปิดรอบไม่สำเร็จ: ' + error.message);
     }
 };
 
@@ -918,7 +947,10 @@ function updateDashboardUI() {
          if (todayStr > rEnd) {
              daysText = 'จบรอบแล้ว';
              const left = Math.max(0, Math.round(totalRemain * 100) / 100);
-             if (b.closed) daysText += ` · ปิดรอบแล้ว: ออม ฿${formatMoney(b.closed.saved)}, ยกไปรอบหน้า ฿${formatMoney(b.closed.carry)}`;
+             if (b.closed) {
+                 daysText += ` · ปิดรอบแล้ว: ออม ฿${formatMoney(b.closed.saved)}, ยกไปรอบหน้า ฿${formatMoney(b.closed.carry)}`;
+                 closeHtml = `<button type="button" data-undo-close onclick="undoCloseBudgetCycle('${key}', '${rEnd}')" class="mt-1 text-sm text-muted underline min-h-[32px]">ยกเลิกปิดรอบ</button>`;
+             }
              else if (totalTarget > 0) closeHtml = `
                  <details data-close-cycle class="mt-2 bg-surface rounded-xl px-3 py-2">
                      <summary class="text-sm font-medium text-mint cursor-pointer select-none">ปิดรอบงบ (เหลือ <span class="num">฿${formatMoney(left)}</span>)</summary>

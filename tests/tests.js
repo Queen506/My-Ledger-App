@@ -198,7 +198,7 @@ async function run() {
   closeBox().querySelector('button').click();
   await sleep(50);
   const closeTx = Object.values(__db.transactions).find(t => t.description === 'ปิดรอบงบ');
-  check('CL closed doc saved', JSON.stringify(__db.budgets['B-2025-10'].closed) === '{"saved":4000,"carry":5900}' && __db.budgets['B-2025-10'].needs.value === 10000, __db.budgets['B-2025-10']);
+  check('CL closed doc saved', __db.budgets['B-2025-10'].closed?.saved === 4000 && __db.budgets['B-2025-10'].closed.carry === 5900 && __db.budgets['B-2025-10'].needs.value === 10000, __db.budgets['B-2025-10']);
   check('CL savings tx on cycle end date', closeTx?.type === 'savings' && closeTx.amount === 4000 && closeTx.date === '2025-12-31' && closeTx.category === 'Notebook', closeTx);
   check('CL close box gone, shows closed summary', !closeBox() && $('budget-remain-days').textContent.includes('ยกไปรอบหน้า ฿5,900'), $('budget-remain-days').textContent);
   set('filter-year', '2025'); set('filter-month', '11');
@@ -207,6 +207,15 @@ async function run() {
   toggleBudgetForm();
   await saveBudgetSettings({ preventDefault() {} });
   check('CL re-saving closed budget keeps closed', __db.budgets['B-2025-10'].closed?.carry === 5900, __db.budgets['B-2025-10']);
+  // UC: undo close -> savings tx soft-deleted, closed + carry removed, budget values kept, close box back
+  const closeTxId = Object.keys(__db.transactions).find(id => __db.transactions[id].description === 'ปิดรอบงบ');
+  check('UC closed stores txId', __db.budgets['B-2025-10'].closed?.txId === closeTxId, __db.budgets['B-2025-10'].closed);
+  $('budget-bills').querySelector('[data-undo-close]').click();
+  await sleep(50);
+  check('UC tx soft-deleted, closed removed, needs kept', __db.transactions[closeTxId].deleted === true && !__db.budgets['B-2025-10'].closed && __db.budgets['B-2025-10'].needs.value === 10000 && __db.budgets['B-2025-10'].endDate === '2025-12-31', [__db.transactions[closeTxId], __db.budgets['B-2025-10']]);
+  check('UC close box back with 9,900', closeBox()?.querySelector('summary').textContent.includes('฿9,900') && !$('budget-bills').querySelector('[data-undo-close]'), $('budget-bills').textContent.replace(/\s+/g, ' '));
+  set('filter-year', '2025'); set('filter-month', '11');
+  check('UC carry gone from next cycle', num('budget-remain-total') === remain && !$('budget-remain-days').textContent.includes('ยกมา'), [num('budget-remain-total'), remain]);
   set('filter-year', '2026'); set('filter-month', '0');
 
   // B2: bill paid status (today frozen at 2026-01-31)
@@ -402,8 +411,7 @@ async function run() {
 
   // A8: ISO-with-time dates resolve to the local day everywhere
   switchTab('search'); set('list-year', '2025'); set('list-month', '11'); set('list-bucket', 'all'); set('list-category', 'all');
-  // 2 = ISO row + the CL close-cycle savings row dated 2025-12-31
-  check('A8 search Dec 2025 finds ISO row', $('search-count').textContent === '2 รายการ', $('search-count').textContent);
+  check('A8 search Dec 2025 finds ISO row', $('search-count').textContent === '1 รายการ', $('search-count').textContent);
   check('A8 search list shows 31/12/2025', $('full-transactions-list').textContent.includes('31/12/2025'), $('full-transactions-list').textContent.trim().slice(0, 120));
   openDayDetail(2025, 11, 31);
   check('A8 calendar day 31 Dec shows ISO row', $('calendar-day-detail').textContent.includes('A8 iso'), $('calendar-day-detail').textContent.trim().slice(0, 120));
