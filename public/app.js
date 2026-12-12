@@ -292,6 +292,7 @@ window.saveBudgetSettings = async function(e) {
         savings: { type: document.getElementById('b-sav-type').value, value: parseFloat(document.getElementById('b-sav-val').value) || 0 }
     };
     if (startDate && endDate) { formData.startDate = startDate; formData.endDate = endDate; }
+    if (allBudgets[key]?.closed) formData.closed = allBudgets[key].closed; // แก้งบหลังปิดรอบ ไม่ให้ยอดยกไปหาย
 
     try {
         await commit(setDoc(doc(db, "budgets", key), stamp(formData)));
@@ -304,6 +305,33 @@ window.saveBudgetSettings = async function(e) {
         btn.textContent = 'บันทึกงบของเดือนนี้'; 
         btn.disabled = false;
         alert('เกิดข้อผิดพลาด: ' + error.message);
+    }
+};
+
+// ปิดรอบงบ: แบ่งงบที่เหลือเป็นเงินออม (สร้างรายการออม ลงวันจบรอบ) กับยกไปเพิ่มงบรอบหน้า (เก็บใน closed.carry)
+window.closeBudgetCycle = async function(key, left, endDate) {
+    const save = Math.round((parseFloat(document.getElementById('close-save').value) || 0) * 100) / 100;
+    if (save < 0 || save > left) { alert(`ยอดออมต้องอยู่ระหว่าง ฿0 ถึง ฿${formatMoney(left)}`); return; }
+    const carry = Math.round((left - save) * 100) / 100;
+    const category = document.getElementById('close-cat').value;
+    const wallet = document.getElementById('close-wallet').value;
+    if (!confirm(`ปิดรอบงบ\nออม ฿${formatMoney(save)} (${category}, ${walletLabel(wallet)})\nยกไปเพิ่มงบรอบหน้า ฿${formatMoney(carry)}\n\nยืนยัน?`)) return;
+    document.getElementById('global-loading').style.display = 'flex';
+    try {
+        if (save > 0) {
+            const data = { type: 'savings', category, amount: save, date: endDate, description: 'ปิดรอบงบ', wallet, toWallet: '' };
+            const ref = await addDocLocal('transactions', data);
+            allTransactions.push({ id: ref.id, ...data });
+        }
+        const closed = { saved: save, carry };
+        await commit(updateDoc(doc(db, 'budgets', key), stamp({ closed })));
+        allBudgets[key].closed = closed;
+        document.getElementById('global-loading').style.display = 'none';
+        updateDashboardUI();
+        updateSearchUI();
+    } catch (error) {
+        document.getElementById('global-loading').style.display = 'none';
+        alert('ปิดรอบไม่สำเร็จ: ' + error.message);
     }
 };
 
@@ -863,8 +891,11 @@ function updateDashboardUI() {
          const wantsTarget = updateBar('wants', actualWants, b.wants.type, b.wants.value, budInc, false);
          updateBar('sav', actualSav, b.savings.type, b.savings.value, budInc, true);
 
-         // สรุปคงเหลือรวม (จำเป็น + ความสุข) และจำนวนวันที่เหลือในรอบ
-         const totalTarget = needsTarget + wantsTarget;
+         // สรุปคงเหลือรวม (จำเป็น + ความสุข + ยกมาจากรอบก่อนที่ปิดแล้ว) และจำนวนวันที่เหลือในรอบ
+         const prevKey = m === '0' ? `B-${parseInt(y) - 1}-11` : `B-${y}-${parseInt(m) - 1}`;
+         const prevB = allBudgets[prevKey];
+         const carry = prevB?.closed?.carry || 0;
+         const totalTarget = needsTarget + wantsTarget + carry;
          const totalRemain = totalTarget - (Math.max(0, actualNeeds) + Math.max(0, actualWants));
          const remainEl = document.getElementById('budget-remain-total');
          const daysEl = document.getElementById('budget-remain-days');
@@ -883,7 +914,26 @@ function updateDashboardUI() {
          else rEnd = y + '-' + String(parseInt(m) + 1).padStart(2, '0') + '-' + String(new Date(parseInt(y), parseInt(m) + 1, 0).getDate()).padStart(2, '0');
          const rStart = hasCycle ? b.startDate : y + '-' + String(parseInt(m) + 1).padStart(2, '0') + '-01';
          const todayStr = todayString();
-         if (todayStr > rEnd) daysText = 'จบรอบแล้ว';
+         let closeHtml = '';
+         if (todayStr > rEnd) {
+             daysText = 'จบรอบแล้ว';
+             const left = Math.max(0, Math.round(totalRemain * 100) / 100);
+             if (b.closed) daysText += ` · ปิดรอบแล้ว: ออม ฿${formatMoney(b.closed.saved)}, ยกไปรอบหน้า ฿${formatMoney(b.closed.carry)}`;
+             else if (totalTarget > 0) closeHtml = `
+                 <details data-close-cycle class="mt-2 bg-surface rounded-xl px-3 py-2">
+                     <summary class="text-sm font-medium text-mint cursor-pointer select-none">ปิดรอบงบ (เหลือ <span class="num">฿${formatMoney(left)}</span>)</summary>
+                     <div class="mt-2 space-y-2 text-sm">
+                         <label class="flex items-center gap-2">ออม ฿<input id="close-save" type="number" inputmode="decimal" min="0" max="${left}" step="0.01" value="${left}" class="w-32 px-3 py-2 bg-bg border border-line rounded-lg outline-none num"
+                             oninput="document.getElementById('close-carry').textContent = formatMoney(Math.max(0, ${left} - (parseFloat(this.value) || 0)))"></label>
+                         <div class="flex gap-2">
+                             <select id="close-cat" aria-label="หมวดเงินออม" class="flex-1 min-w-0 px-3 py-2 bg-bg border border-line rounded-lg">${categories.savings.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('')}</select>
+                             <select id="close-wallet" aria-label="กระเป๋าเงิน" class="flex-1 min-w-0 px-3 py-2 bg-bg border border-line rounded-lg">${Object.entries(WALLET_LABELS).map(([k, l]) => `<option value="${escHtml(k)}">${escHtml(l)}</option>`).join('')}</select>
+                         </div>
+                         <p class="text-muted">ยกไปเพิ่มงบรอบหน้า <span class="num">฿<span id="close-carry">0</span></span></p>
+                         <button type="button" onclick="closeBudgetCycle('${key}', ${left}, '${rEnd}')" class="bg-mint text-on-mint font-semibold px-4 min-h-[40px] rounded-lg hover:bg-mint/90">ยืนยันปิดรอบ</button>
+                     </div>
+                 </details>`;
+         }
          else if (todayStr >= rStart) {
              const toUTC = s => { const p = s.split('-'); return Date.UTC(parseInt(p[0]), parseInt(p[1]) - 1, parseInt(p[2])); };
              const daysLeft = Math.round((toUTC(rEnd) - toUTC(todayStr)) / 86400000) + 1;
@@ -898,11 +948,12 @@ function updateDashboardUI() {
              const reserved = bills.reduce((n, { s }) => n + (skip.includes(s.id) ? 0 : parseFloat(s.amount) || 0), 0);
              const avail = totalRemain - reserved;
              daysText = `เหลืออีก ${daysLeft} วัน`;
+             if (carry) daysText += ` (รวมยกมา ฿${formatMoney(carry)})`;
              if (totalTarget > 0 && avail > 0) daysText += `, ใช้ได้วันละ ฿${Math.floor(avail / daysLeft).toLocaleString()}`;
              else if (totalTarget > 0 && totalRemain > 0) daysText += ', เงินที่เหลือไม่พอจ่ายบิล';
              if (totalTarget > 0 && bills.length) {
-                 const wasOpen = document.querySelector('#budget-bills details')?.open ? ' open' : '';
-                 billsHtml = `<details${wasOpen}><summary class="text-sm text-muted cursor-pointer select-none">กันไว้จ่ายบิล <span class="num">฿${formatMoney(reserved)}</span></summary>
+                 const wasOpen = document.querySelector('#budget-bills details[data-bills]')?.open ? ' open' : '';
+                 billsHtml = `<details data-bills${wasOpen}><summary class="text-sm text-muted cursor-pointer select-none">กันไว้จ่ายบิล <span class="num">฿${formatMoney(reserved)}</span></summary>
                      <div class="mt-1.5 space-y-1">${bills.map(({ s, due }) => `
                      <label class="flex items-center gap-2 text-sm min-h-[32px] ${skip.includes(s.id) ? 'text-muted line-through' : 'text-ink'}" data-reserve-sub="${escHtml(s.id)}">
                          <input type="checkbox" ${skip.includes(s.id) ? '' : 'checked'} onchange="toggleBillReserve('${key}', '${escHtml(s.id)}', this.checked)">
@@ -912,7 +963,11 @@ function updateDashboardUI() {
              }
          } else daysText = 'ยังไม่เริ่มรอบ';
          daysEl.textContent = daysText;
-         document.getElementById('budget-bills').innerHTML = billsHtml;
+         // เตือนเฉพาะตอนดูรอบปัจจุบัน: รอบก่อนจบแล้วแต่ยังไม่ปิด
+         const prevEnd = prevB?.endDate || todayString(new Date(parseInt(y), parseInt(m), 0));
+         const remind = prevB && !prevB.closed && prevEnd < todayStr && todayStr >= rStart && todayStr <= rEnd && ((prevB.needs?.value || 0) + (prevB.wants?.value || 0) > 0)
+             ? `<button type="button" data-close-remind onclick="stepMonth(-1)" class="mt-1 text-sm text-sand">รอบก่อนยังไม่ได้ปิด แตะเพื่อปิดรอบ ›</button>` : '';
+         document.getElementById('budget-bills').innerHTML = billsHtml + closeHtml + remind;
     }
 
     const netExpenseMap = {};

@@ -181,6 +181,32 @@ async function run() {
   check('BR unticked bill not reserved', perDay() === Math.floor((remain - 419) / 29) && localStorage.getItem('billSkip-B-2025-11') === '["s3"]' && resRow('s3').classList.contains('line-through'), [$('budget-remain-days').textContent, localStorage.getItem('billSkip-B-2025-11')]);
   resRow('s3').querySelector('input').click();
   check('BR re-ticked', perDay() === Math.floor((remain - 3419) / 29) && localStorage.getItem('billSkip-B-2025-11') === '[]', $('budget-remain-days').textContent);
+
+  // CL: close Nov 2025 cycle (25 Nov - 31 Dec, needs 10000, spent 100 -> 9,900 left): 4000 to goal savings Notebook (ex-Laptop, renamed in A4) (no wallet change), 5900 carried into Dec budget
+  check('CL current cycle reminds previous cycle not closed', !!$('budget-bills').querySelector('[data-close-remind]'), $('budget-bills').textContent.replace(/\s+/g, ' '));
+  set('filter-year', '2025'); set('filter-month', '10');
+  const closeBox = () => $('budget-bills').querySelector('[data-close-cycle]');
+  check('CL ended cycle offers close with 9,900 left', closeBox()?.querySelector('summary').textContent.includes('฿9,900'), $('budget-bills').textContent.replace(/\s+/g, ' '));
+  $('close-save').value = '99999';
+  window.alert = m => { confirms.push('ALERT ' + m); };
+  window.confirm = () => true;
+  const nTx = Object.keys(__db.transactions).length;
+  closeBox().querySelector('button').click();
+  await sleep(50);
+  check('CL over-limit rejected, nothing saved', !__db.budgets['B-2025-10'].closed && Object.keys(__db.transactions).length === nTx && confirms.some(m => m.startsWith('ALERT ยอดออม')), __db.budgets['B-2025-10'].closed);
+  $('close-save').value = '4000'; $('close-cat').value = 'Notebook'; $('close-wallet').value = 'Kplus';
+  closeBox().querySelector('button').click();
+  await sleep(50);
+  const closeTx = Object.values(__db.transactions).find(t => t.description === 'ปิดรอบงบ');
+  check('CL closed doc saved', JSON.stringify(__db.budgets['B-2025-10'].closed) === '{"saved":4000,"carry":5900}' && __db.budgets['B-2025-10'].needs.value === 10000, __db.budgets['B-2025-10']);
+  check('CL savings tx on cycle end date', closeTx?.type === 'savings' && closeTx.amount === 4000 && closeTx.date === '2025-12-31' && closeTx.category === 'Notebook', closeTx);
+  check('CL close box gone, shows closed summary', !closeBox() && $('budget-remain-days').textContent.includes('ยกไปรอบหน้า ฿5,900'), $('budget-remain-days').textContent);
+  set('filter-year', '2025'); set('filter-month', '11');
+  check('CL carry added to next cycle, reminder gone', num('budget-remain-total') === remain + 5900 && $('budget-remain-days').textContent.includes('รวมยกมา ฿5,900') && !$('budget-bills').querySelector('[data-close-remind]'), [num('budget-remain-total'), remain, $('budget-remain-days').textContent]);
+  set('filter-year', '2025'); set('filter-month', '10');
+  toggleBudgetForm();
+  await saveBudgetSettings({ preventDefault() {} });
+  check('CL re-saving closed budget keeps closed', __db.budgets['B-2025-10'].closed?.carry === 5900, __db.budgets['B-2025-10']);
   set('filter-year', '2026'); set('filter-month', '0');
 
   // B2: bill paid status (today frozen at 2026-01-31)
@@ -376,7 +402,8 @@ async function run() {
 
   // A8: ISO-with-time dates resolve to the local day everywhere
   switchTab('search'); set('list-year', '2025'); set('list-month', '11'); set('list-bucket', 'all'); set('list-category', 'all');
-  check('A8 search Dec 2025 finds ISO row', $('search-count').textContent === '1 รายการ', $('search-count').textContent);
+  // 2 = ISO row + the CL close-cycle savings row dated 2025-12-31
+  check('A8 search Dec 2025 finds ISO row', $('search-count').textContent === '2 รายการ', $('search-count').textContent);
   check('A8 search list shows 31/12/2025', $('full-transactions-list').textContent.includes('31/12/2025'), $('full-transactions-list').textContent.trim().slice(0, 120));
   openDayDetail(2025, 11, 31);
   check('A8 calendar day 31 Dec shows ISO row', $('calendar-day-detail').textContent.includes('A8 iso'), $('calendar-day-detail').textContent.trim().slice(0, 120));
