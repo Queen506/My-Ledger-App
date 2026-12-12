@@ -177,7 +177,11 @@ async function run() {
   const remain = num('budget-remain-total');
   check('BR overdue Netflix + yearly 2 Feb reserved, daily not', !!resRow('s1') && !!resRow('s3') && !resRow('s2') && $('budget-bills').querySelector('summary').textContent.includes('฿3,419'), $('budget-bills').textContent.replace(/\s+/g, ' '));
   check('BR per day = (remain - 3419) / 29 days', perDay() === Math.floor((remain - 3419) / 29), [remain, $('budget-remain-days').textContent]);
+  const needsPerDay = () => parseFloat(($('budget-needs-text').textContent.match(/วันละ ฿([\d,]+)/) || [])[1]?.replace(/,/g, ''));
+  const needsUsed = parseFloat($('budget-needs-text').textContent.match(/ใช้ ฿([\d,.]+)/)[1].replace(/,/g, ''));
+  check('BR needs per day = (10000 - used - needs bills 3419) / 29', needsPerDay() === Math.floor((10000 - needsUsed - 3419) / 29), $('budget-needs-text').textContent);
   resRow('s3').querySelector('input').click();
+  check('BR needs per day drops unticked bill', needsPerDay() === Math.floor((10000 - needsUsed - 419) / 29), $('budget-needs-text').textContent);
   check('BR unticked bill not reserved', perDay() === Math.floor((remain - 419) / 29) && localStorage.getItem('billSkip-B-2025-11') === '["s3"]' && resRow('s3').classList.contains('line-through'), [$('budget-remain-days').textContent, localStorage.getItem('billSkip-B-2025-11')]);
   resRow('s3').querySelector('input').click();
   check('BR re-ticked', perDay() === Math.floor((remain - 3419) / 29) && localStorage.getItem('billSkip-B-2025-11') === '[]', $('budget-remain-days').textContent);

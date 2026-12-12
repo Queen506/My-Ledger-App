@@ -983,6 +983,8 @@ function updateDashboardUI() {
              if (carry) daysText += ` (รวมยกมา ฿${formatMoney(carry)})`;
              if (totalTarget > 0 && avail > 0) daysText += `, ใช้ได้วันละ ฿${Math.floor(avail / daysLeft).toLocaleString()}`;
              else if (totalTarget > 0 && totalRemain > 0) daysText += ', เงินที่เหลือไม่พอจ่ายบิล';
+             const needsAvail = needsTarget - Math.max(0, actualNeeds) - bills.reduce((n, { s }) => n + (!skip.includes(s.id) && bucketMap.needs.includes(s.category) ? parseFloat(s.amount) || 0 : 0), 0);
+             if (needsTarget > 0 && needsAvail > 0) document.getElementById('budget-needs-text').innerText += ` · วันละ ฿${Math.floor(needsAvail / daysLeft).toLocaleString()}`;
              if (totalTarget > 0 && bills.length) {
                  const wasOpen = document.querySelector('#budget-bills details[data-bills]')?.open ? ' open' : '';
                  billsHtml = `<details data-bills${wasOpen}><summary class="text-sm text-muted cursor-pointer select-none">กันไว้จ่ายบิล <span class="num">฿${formatMoney(reserved)}</span></summary>
