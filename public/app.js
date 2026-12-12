@@ -1048,6 +1048,22 @@ function isGoalSavingsCat(c) {
     return categories.savings.includes(c) && categories.expense.includes(c);
 }
 
+// ตั้ง/ล้างยอดเป้าและวันที่ของเป้าหมาย (i = ลำดับใน renderGoals)
+window.saveGoalTarget = async function(i, clear) {
+    const name = categories.savings.filter(c => categories.expense.includes(c))[i];
+    if (!name) return;
+    const before = snapshotCategoryConfig();
+    if (clear) delete goalTargets[name];
+    else {
+        const target = Math.round((parseFloat(document.getElementById('goal-target-' + i).value) || 0) * 100) / 100;
+        const date = document.getElementById('goal-date-' + i).value;
+        if (!(target > 0)) { alert('กรุณาใส่ยอดเป้ามากกว่า 0 ครับ'); return; }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { alert('กรุณาเลือกวันที่อยากได้ครับ'); return; }
+        goalTargets[name] = { target, date };
+    }
+    await commitCategoryChange(before);
+};
+
 function renderGoals() {
     const card = document.getElementById('goals-card');
     const list = document.getElementById('goals-list');
@@ -1057,7 +1073,7 @@ function renderGoals() {
     card.classList.remove('hidden');
 
     let totalHeld = 0;
-    list.innerHTML = names.map(name => {
+    list.innerHTML = names.map((name, i) => {
         let saved = 0, spent = 0;
         allTransactions.forEach(t => {
             if (t.category !== name) return;
@@ -1068,8 +1084,22 @@ function renderGoals() {
         });
         const remain = saved - spent;
         totalHeld += Math.max(0, remain);
-        const pct = saved > 0 ? Math.min(100, Math.max(0, spent / saved * 100)) : 0;
         const over = remain < 0;
+        const g = goalTargets[name];
+        // มีเป้า: แถบ = ยอดที่มีอยู่ / เป้า / ไม่มีเป้า: แถบ = ใช้ไป / เก็บแล้ว เหมือนเดิม
+        const pct = g ? Math.min(100, Math.max(0, remain / g.target * 100)) : saved > 0 ? Math.min(100, Math.max(0, spent / saved * 100)) : 0;
+        let plan = '';
+        if (g) {
+            const need = Math.round((g.target - Math.max(0, remain)) * 100) / 100;
+            const [ty, tm, td] = g.date.split('-').map(Number);
+            const [ny, nm, nd] = todayString().split('-').map(Number);
+            // นับเดือนที่ยังออมได้ รวมเดือนนี้ (ถึงวันครบกำหนดในเดือนสุดท้ายนับด้วย)
+            const months = Math.max(1, (ty - ny) * 12 + (tm - nm) + (td >= nd ? 1 : 0));
+            const when = `${td} ${MONTH_SHORT[tm - 1]} ${ty + 543}`;
+            plan = need <= 0 ? `<span class="text-mint">ครบเป้า ฿${formatMoney(g.target)} แล้ว</span>`
+                : g.date < todayString() ? `<span class="text-rose">เลยกำหนด ${when} ขาดอีก ฿${formatMoney(need)}</span>`
+                : `ต้องออมเดือนละ <span class="num text-ink">฿${formatMoney(Math.ceil(need / months))}</span> อีก ${months} เดือน (ถึง ${when})`;
+        }
         return `
         <div class="p-3 bg-bg rounded-xl border border-line">
             <div class="flex justify-between items-center mb-1">
@@ -1081,8 +1111,18 @@ function renderGoals() {
             </div>
             <div class="flex justify-between text-xs text-muted mt-1">
                 <span>เก็บแล้ว ฿${formatMoney(saved)}</span>
-                <span>ใช้ไป ฿${formatMoney(spent)}</span>
+                <span>${g ? `เป้า ฿${formatMoney(g.target)}` : `ใช้ไป ฿${formatMoney(spent)}`}</span>
             </div>
+            ${plan ? `<p class="text-xs text-muted mt-1" data-goal-plan>${plan}</p>` : ''}
+            <details class="mt-1" data-goal-form="${i}">
+                <summary class="text-xs text-mint cursor-pointer select-none min-h-[28px] flex items-center">${g ? 'แก้เป้า' : 'ตั้งยอดเป้าและวันที่'}</summary>
+                <div class="flex flex-wrap items-center gap-2 mt-1 text-sm">
+                    <input id="goal-target-${i}" type="number" inputmode="decimal" min="0" step="0.01" value="${g ? g.target : ''}" placeholder="ยอดเป้า ฿" aria-label="ยอดเป้า" class="w-28 px-3 py-2 bg-surface border border-line rounded-lg outline-none num">
+                    <input id="goal-date-${i}" type="date" value="${g ? g.date : ''}" aria-label="วันที่อยากได้" class="px-3 py-2 bg-surface border border-line rounded-lg outline-none">
+                    <button type="button" onclick="saveGoalTarget(${i})" class="bg-mint text-on-mint font-semibold px-3 min-h-[36px] rounded-lg">บันทึก</button>
+                    ${g ? `<button type="button" onclick="saveGoalTarget(${i}, true)" class="text-muted underline min-h-[36px]">ล้างเป้า</button>` : ''}
+                </div>
+            </details>
         </div>`;
     }).join('');
     const heldEl = document.getElementById('goals-held');
@@ -1966,6 +2006,7 @@ function renderSubscriptions() {
 // ==========================================
 // --- CATEGORY MANAGER (แก้ไขหมวดหมู่เองได้) ---
 const SYSTEM_CAT = 'ยอดยกมา/ปรับยอด'; // ใช้โดยระบบปรับยอด ห้ามแก้/ลบ
+let goalTargets = {}; // เป้าหมาย: { ชื่อหมวด: { target, date } } เก็บใน config-categories.goals
 let catMgrType = 'expense';
 
 function rebuildDerivedCategories() {
@@ -1981,12 +2022,13 @@ function applyCategoryConfig(cfg) {
     if (!categories.income.includes(SYSTEM_CAT)) categories.income.push(SYSTEM_CAT);
     if (Array.isArray(cfg.wants)) bucketMap.wants = cfg.wants.filter(c => categories.expense.includes(c));
     bucketMap.saved = Array.isArray(cfg.saved) ? cfg.saved.filter(c => categories.expense.includes(c)) : [];
+    goalTargets = cfg.goals && typeof cfg.goals === 'object' ? JSON.parse(JSON.stringify(cfg.goals)) : {};
     rebuildDerivedCategories();
 }
 
 function snapshotCategoryConfig() {
     return JSON.parse(JSON.stringify({
-        expense: categories.expense, income: categories.income, savings: categories.savings, wants: bucketMap.wants, saved: bucketMap.saved
+        expense: categories.expense, income: categories.income, savings: categories.savings, wants: bucketMap.wants, saved: bucketMap.saved, goals: goalTargets
     }));
 }
 
@@ -2136,6 +2178,7 @@ async function renameCategory(idx) {
     if (pair) categories[pair] = categories[pair].map(c => c === oldName ? newName : c);
     bucketMap.wants = bucketMap.wants.map(c => c === oldName ? newName : c);
     bucketMap.saved = bucketMap.saved.map(c => c === oldName ? newName : c);
+    if (pair && goalTargets[oldName]) { goalTargets[newName] = goalTargets[oldName]; delete goalTargets[oldName]; }
     rebuildDerivedCategories();
     await commitCategoryChange(before, async () => {
         await propagateCategoryRename(t, oldName, newName);

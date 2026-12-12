@@ -216,6 +216,21 @@ async function run() {
   check('UC close box back with 9,900', closeBox()?.querySelector('summary').textContent.includes('฿9,900') && !$('budget-bills').querySelector('[data-undo-close]'), $('budget-bills').textContent.replace(/\s+/g, ' '));
   set('filter-year', '2025'); set('filter-month', '11');
   check('UC carry gone from next cycle', num('budget-remain-total') === remain && !$('budget-remain-days').textContent.includes('ยกมา'), [num('budget-remain-total'), remain]);
+
+  // GT: goal target + date (today 31 Jan 2026, due 30 Jun 2026 -> Feb..Jun = 5 months), saved in config-categories.goals
+  const goalForm = () => [...document.querySelectorAll('#goals-list [data-goal-form]')].find(d => d.parentElement.textContent.includes('Notebook'));
+  const goalCard = () => goalForm()?.parentElement;
+  const gi = goalForm().dataset.goalForm;
+  const held = Object.values(__db.transactions).filter(t => !t.deleted && t.category === 'Notebook').reduce((n, t) => n + (t.type === 'savings' || t.type === 'refund' ? 1 : t.type === 'expense' ? -1 : 0) * t.amount, 0);
+  $('goal-target-' + gi).value = '';
+  saveGoalTarget(+gi);
+  check('GT blank target rejected', !__db.budgets['config-categories'].goals?.Notebook && confirms.some(m => m === 'ALERT กรุณาใส่ยอดเป้ามากกว่า 0 ครับ'), __db.budgets['config-categories'].goals);
+  $('goal-target-' + gi).value = '11000'; $('goal-date-' + gi).value = '2026-06-30';
+  await saveGoalTarget(+gi);
+  check('GT saved in config', JSON.stringify(__db.budgets['config-categories'].goals?.Notebook) === '{"target":11000,"date":"2026-06-30"}', __db.budgets['config-categories'].goals);
+  check('GT plan per month over 5 months', goalCard()?.querySelector('[data-goal-plan]')?.textContent.includes(`฿${Math.ceil((11000 - held) / 5).toLocaleString()}`) && goalCard().textContent.includes('อีก 5 เดือน') && goalCard().textContent.includes('เป้า ฿11,000'), [held, goalCard()?.querySelector('[data-goal-plan]')?.textContent]);
+  await saveGoalTarget(+gi, true);
+  check('GT cleared', !__db.budgets['config-categories'].goals.Notebook && !goalCard().querySelector('[data-goal-plan]'), __db.budgets['config-categories'].goals);
   set('filter-year', '2026'); set('filter-month', '0');
 
   // B2: bill paid status (today frozen at 2026-01-31)
